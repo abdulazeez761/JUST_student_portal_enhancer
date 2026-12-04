@@ -5764,3 +5764,291 @@ html.just-ux-enabled .just-ux-finalexam-hall-loc {
     margin-inline-start: 0;
   }
 }
+
+
+/* ==========================================================================
+   Academic Plan Explorer (Reg/AcademicPlan.aspx)
+   ========================================================================== */
+
+html.just-ux-enabled .just-ux-acadplan-raw-hidden {
+  display: none !important;
+}
+
+html.just-ux-enabled .just-ux-acadplan #ctl00_contentPH_gvPlanDesc {
+  width: 100% !important;
+}
+
+html.just-ux-enabled .just-ux-acadplan-app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--just-radius-lg);
+  background: var(--just-surface-subtle);
+  border: 1px solid var(--just-border);
+}
+
+html.just-ux-enabled .just-ux-acadplan-top-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--just-border-strong);
+  background: var(--just-surface);
+  color: var(--just-text);
+  font-family: var(--just-font);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html.just-ux-enabled .just-ux-acadplan-btn:hover {
+  border-color: var(--just-gold);
+}
+
+html.just-ux-enabled .just-ux-acadplan-filters {
+  margin: 0;
+}
+
+html.just-ux-enabled .just-ux-acadplan-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat {
+  border-radius: var(--just-radius-lg);
+  background: var(--just-surface);
+  border: 1px solid var(--just-border);
+  box-shadow: var(--just-shadow-sm);
+  overflow: hidden;
+}
+
+html.just-ux-enabled button.just-ux-acadplan-cat-head {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 13px 16px;
+  border: 0;
+  background: var(--just-surface-subtle);
+  color: var(--just-text);
+  font-family: var(--just-font);
+  cursor: pointer;
+  text-align: start;
+  border-bottom: 1px solid transparent;
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat.is-open button.just-ux-acadplan-cat-head {
+  border-bottom-color: var(--just-border);
+}
+
+html.just-ux-enabled button.just-ux-acadplan-cat-head:hover {
+  background: var(--just-surface-hover);
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--just-text);
+}
+
+html.just-ux-enabled .just-ux-acadplan-req-hrs {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: var(--just-gold-soft);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: var(--just-gold-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--just-surface);
+  border: 1px solid var(--just-border);
+  color: var(--just-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+html.just-ux-enabled .just-ux-acadplan-chevron {
+  transition: transform 0.18s ease;
+  color: var(--just-text-muted);
+}
+
+html.just-ux-enabled .just-ux-acadplan-cat.is-open .just-ux-acadplan-chevron {
+  transform: rotate(180deg);
+}
+
+html.just-ux-enabled .just-ux-acadplan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 15px;
+  border-radius: var(--just-radius-md);
+  background: var(--just-surface-subtle);
+  border: 1px solid var(--just-border);
+  min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+html.just-ux-enabled .just-ux-acadplan-card:hover {
+  border-color: var(--just-gold);
+  box-shadow: var(--just-shadow-sm);
+}
+
+html.just-ux-enabled .just-ux-acadplan-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-min-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--just-warn-bg);
+  border: 1px solid var(--just-warn-border);
+  color: var(--just-warn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html.just-ux-enabled .just-ux-acadplan-course-name {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--just-text);
+  line-height: 1.4;
+}
+
+html.just-ux-enabled .just-ux-acadplan-rels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid var(--just-border);
+}
+
+html.just-ux-enabled .just-ux-acadplan-rels-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--just-text-muted);
+}
+
+html.just-ux-enabled .just-ux-acadplan-rels-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--just-surface);
+  border: 1px solid var(--just-border);
+  font-size: 0.76rem;
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-type {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-type.is-equivalent {
+  background: var(--just-ok-bg);
+  border: 1px solid var(--just-ok-border);
+  color: var(--just-ok-text);
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-type.is-prereq {
+  background: var(--just-info-bg);
+  border: 1px solid var(--just-info-border);
+  color: var(--just-info-text);
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-type.is-coreq,
+html.just-ux-enabled .just-ux-acadplan-rel-type.is-other {
+  background: var(--just-warn-bg);
+  border: 1px solid var(--just-warn-border);
+  color: var(--just-warn-text);
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-name {
+  font-weight: 700;
+  color: var(--just-text);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html.just-ux-enabled .just-ux-acadplan-rel-code {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--just-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  html.just-ux-enabled .just-ux-acadplan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  html.just-ux-enabled .just-ux-acadplan-summary-card {
+    padding: 12px 14px;
+  }
+
+  html.just-ux-enabled .just-ux-acadplan-grid {
+    padding: 10px;
+  }
+}

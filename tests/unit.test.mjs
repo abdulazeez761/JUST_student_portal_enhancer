@@ -1614,3 +1614,146 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
     delete globalThis.JustUxDetector;
   }
 });
+
+test('JustUxEnhancer transforms 4-level nested AcademicPlan.aspx into searchable collapsible explorer with clean teardown', () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  const detector = require('../src/content/dom-detector.js');
+  const enhancer = require('../src/content/dom-enhancer.js');
+  globalThis.JustUxDetector = detector;
+
+  try {
+    const acadDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="Reg/AcademicPlan.aspx">الخطة الأكاديمية</a></li></ul></div>
+        <div class="mainContent">
+          <fieldset>
+            <legend>الخطة الأكاديمية</legend>
+            <div id="ctl00_contentPH_pnlAcademicPlan">
+              <div>
+                <table id="ctl00_contentPH_gvPlanDesc">
+                  <tbody>
+                    <tr><th>المتطلب</th><th>عدد الساعات</th></tr>
+                    <tr><td>جامعة إجباري</td><td>18</td></tr>
+                    <tr><td>قسم إجباري</td><td>69</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <table id="table1">
+                <tbody><tr><td>
+                  <table id="ctl00_contentPH_schedualGV">
+                    <tbody>
+                      <tr><th>المتطلب</th><th>&nbsp;</th></tr>
+                      <tr>
+                        <td>
+                          <table id="tableDDL"><tbody>
+                            <tr><th colspan="2">جامعة إجباري</th></tr>
+                            <tr><td><strong>الساعات</strong></td><td>18</td></tr>
+                          </tbody></table>
+                        </td>
+                        <td>
+                          <table id="ctl00_contentPH_schedualGV_ctl02_couGV"><tbody>
+                            <tr><td>
+                              <table id="coursesTbl"><tbody>
+                                <tr>
+                                  <td><strong>رقم السطر :</strong> 821104</td>
+                                  <td><strong>المساق :</strong> التربية الوطنية</td>
+                                  <td><strong>الساعات :</strong> 3</td>
+                                  <td><strong>الحد الأدنى من الساعات المقطوعة :</strong> 0</td>
+                                </tr>
+                                <tr><td colspan="4">
+                                  <table id="ctl00_contentPH_schedualGV_ctl02_couGV_ctl03_PreGV"><tbody>
+                                    <tr><td>821100</td><td>مكافئ</td><td>القيادة والمسؤولية</td><td>3</td></tr>
+                                  </tbody></table>
+                                </td></tr>
+                              </tbody></table>
+                            </td></tr>
+                          </tbody></table>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <table id="tableDDL"><tbody>
+                            <tr><th colspan="2">قسم إجباري</th></tr>
+                            <tr><td><strong>الساعات</strong></td><td>69</td></tr>
+                          </tbody></table>
+                        </td>
+                        <td>
+                          <table id="ctl00_contentPH_schedualGV_ctl03_couGV"><tbody>
+                            <tr><td>
+                              <table id="coursesTbl"><tbody>
+                                <tr>
+                                  <td><strong>رقم السطر :</strong> 1714991</td>
+                                  <td><strong>المساق :</strong> مشروع تخرج</td>
+                                  <td><strong>الساعات :</strong> 3</td>
+                                  <td><strong>الحد الأدنى من الساعات المقطوعة :</strong> 90</td>
+                                </tr>
+                                <tr><td colspan="4">
+                                  <table id="ctl00_contentPH_schedualGV_ctl03_couGV_ctl02_PreGV"><tbody>
+                                    <tr><td>1713111</td><td>سابق نجاح</td><td>هندسة برمجيات</td><td>3</td></tr>
+                                  </tbody></table>
+                                </td></tr>
+                              </tbody></table>
+                            </td></tr>
+                          </tbody></table>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td></tr></tbody>
+              </table>
+            </div>
+          </fieldset>
+        </div>
+      </form>
+    `, '/stuservices/Student/Reg/AcademicPlan.aspx');
+
+    globalThis.document = acadDoc;
+    const parsedTree = enhancer.parseAcademicPlanTree(acadDoc);
+    assert.ok(parsedTree);
+    assert.equal(parsedTree.totalHours, 87);
+    assert.equal(parsedTree.totalCourses, 2);
+    assert.equal(parsedTree.categories.length, 2);
+    assert.equal(parsedTree.categories[0].courses[0].relations[0].tier, 'equivalent');
+    assert.equal(parsedTree.categories[1].courses[0].minHoursNum, 90);
+    assert.equal(parsedTree.categories[1].courses[0].relations[0].tier, 'prereq');
+
+    enhancer.applyEnhancements(acadDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
+
+    const app = acadDoc.getElementById('just-ux-acadplan-app');
+    assert.ok(app, 'AcademicPlan explorer renders inside pnlAcademicPlan');
+    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-cat').length, 2);
+    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-card').length, 2);
+    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-min-badge').length, 1, 'Only non-zero min standing (>0) renders badge');
+    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-rel-item').length, 2);
+
+    // Filter by "Has Prerequisites"
+    const prereqFilterBtn = app.querySelector('.is-rel-filter');
+    assert.ok(prereqFilterBtn);
+    prereqFilterBtn.click();
+    assert.equal(
+      acadDoc.querySelectorAll('.just-ux-acadplan-card').filter((c) => c.style.display !== 'none').length,
+      1
+    );
+
+    // Clear relation filter then toggle Collapse All
+    prereqFilterBtn.click();
+    const collapseBtn = app.querySelector('.just-ux-acadplan-btn');
+    collapseBtn.click();
+    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-cat.is-open').length, 0);
+
+    // Switch to Table View reveals native tables
+    const table1 = acadDoc.getElementById('table1');
+    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), true);
+    app.querySelector('.just-ux-lastreg-toggle-btn').click();
+    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), false);
+
+    // Clean teardown removes everything
+    enhancer.destroyEnhancements(acadDoc);
+    assert.equal(acadDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0);
+    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), false);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.Node;
+    delete globalThis.JustUxDetector;
+  }
+});

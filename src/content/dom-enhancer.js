@@ -2464,52 +2464,630 @@
       return;
     }
 
-    // 3. AcademicPlan.aspx (#ctl00_contentPH_schedualGV / #coursesTbl)
-    const acadGv = doc.getElementById('ctl00_contentPH_schedualGV');
-    const nestedCourseTables = acadGv ? Array.from(acadGv.querySelectorAll('table#coursesTbl, table[id*="coursesTbl"]')) : [];
-    if (pathname.includes('academicplan') && acadGv && nestedCourseTables.length > 0) {
-      const leafRows = [];
-      for (const tbl of nestedCourseTables) {
-        const rows = Array.from(tbl.querySelectorAll('tr')).filter(
-          (tr) => tr.querySelectorAll('td').length > 0 && !tr.querySelector('table')
-        );
-        for (const tr of rows) {
-          leafRows.push({
-            tr,
-            tbl,
-            hay: normalizeSearchText(tr.textContent)
-          });
+    // 3. AcademicPlan.aspx handled separately by enhanceAcademicPlan(doc, info)
+  }
+
+  /**
+   * Parses #ctl00_contentPH_gvPlanDesc and 4-level nested #ctl00_contentPH_schedualGV on AcademicPlan.aspx.
+   */
+  function parseAcademicPlanTree(doc) {
+    const gvPlanDesc = doc.getElementById('ctl00_contentPH_gvPlanDesc');
+    const schedualGv = doc.getElementById('ctl00_contentPH_schedualGV');
+    if (!schedualGv) return null;
+
+    const summary = [];
+    if (gvPlanDesc) {
+      for (const tr of Array.from(gvPlanDesc.querySelectorAll('tr'))) {
+        if (tr.querySelector('th')) continue;
+        const tds = Array.from(tr.querySelectorAll('td'));
+        if (tds.length < 2) continue;
+        const label = cleanCellText(tds[0].textContent);
+        const hoursNum = Number.parseFloat(cleanCellText(tds[1].textContent));
+        if (label && Number.isFinite(hoursNum) && hoursNum > 0) {
+          summary.push({ label, hours: hoursNum });
         }
       }
-      if (leafRows.length === 0) return;
+    }
 
-      let emptyNode = null;
-      const applyFilter = (query, _filterId, summaryEl) => {
-        const q = normalizeSearchText(query);
-        let count = 0;
-        const matchedTables = new Set();
-        for (const r of leafRows) {
-          const visible = !q || r.hay.includes(q);
-          r.tr.classList.toggle('just-ux-plan-hidden', !visible);
-          if (visible) {
-            count += 1;
-            matchedTables.add(r.tbl);
+    const extractLabelVal = (rawText) => {
+      const txt = cleanCellText(rawText);
+      const colonIdx = txt.indexOf(':');
+      if (colonIdx === -1) return { label: '', value: txt };
+      return {
+        label: normalizeSearchText(txt.slice(0, colonIdx)),
+        value: cleanCellText(txt.slice(colonIdx + 1))
+      };
+    };
+
+    const classifyRelationTier = (relType) => {
+      const norm = normalizeSearchText(relType);
+      if (norm.includes('مكافئ') || norm.includes('مكافي') || norm.includes('equiv')) return 'equivalent';
+      if (norm.includes('متزامن') && !norm.includes('سابق')) return 'coreq';
+      if (norm.includes('سابق') || norm.includes('pre') || norm.includes('concur')) return 'prereq';
+      return 'other';
+    };
+
+    const topRows = Array.from(schedualGv.querySelectorAll('tr')).filter((tr) => {
+      if (tr.closest('table') !== schedualGv) return false;
+      if (tr.querySelectorAll('th').length > 0 && !tr.querySelector('table#tableDDL, table[id*="tableDDL"]')) {
+        return false;
+      }
+      return Boolean(tr.querySelector('table#coursesTbl, table[id*="coursesTbl"], table#tableDDL, table[id*="tableDDL"]'));
+    });
+
+    const categories = [];
+    for (const topTr of topRows) {
+      const ddlTable = topTr.querySelector('table#tableDDL, table[id*="tableDDL"]');
+      let catName = '';
+      let catHours = null;
+
+      if (ddlTable) {
+        const thEl = ddlTable.querySelector('th');
+        catName = cleanCellText(thEl ? thEl.textContent : '');
+        const ddlTds = Array.from(ddlTable.querySelectorAll('td'));
+        for (let i = 0; i < ddlTds.length; i += 1) {
+          const num = Number.parseFloat(cleanCellText(ddlTds[i].textContent));
+          if (Number.isFinite(num) && num > 0 && (!catHours || i > 0)) {
+            catHours = num;
           }
         }
-        for (const tbl of nestedCourseTables) {
-          tbl.classList.toggle('just-ux-plan-dim', Boolean(q) && !matchedTables.has(tbl));
+      } else {
+        const firstTd = topTr.querySelector('td');
+        catName = cleanCellText(firstTd ? firstTd.textContent : '');
+      }
+
+      const courseTables = Array.from(topTr.querySelectorAll('table#coursesTbl, table[id*="coursesTbl"]'));
+      if (courseTables.length === 0) continue;
+
+      const courses = [];
+      for (const cTbl of courseTables) {
+        const infoRow = Array.from(cTbl.querySelectorAll('tr')).find(
+          (r) => r.closest('table') === cTbl && r.querySelectorAll('td').length >= 3
+        );
+        if (!infoRow) continue;
+
+        const tds = Array.from(infoRow.querySelectorAll('td'));
+        let lineNo = '';
+        let name = '';
+        let hours = '';
+        let minHours = '';
+
+        tds.forEach((td, idx) => {
+          const { label, value } = extractLabelVal(td.textContent);
+          if (label.includes('رقم السطر') || label.includes('line') || label.includes('course no') || (!label && idx === 0)) {
+            lineNo = value;
+          } else if (label.includes('المساق') || label.includes('course') || (!label && idx === 1)) {
+            name = value;
+          } else if (
+            (label.includes('الحد الادني') || label.includes('minimum') || label.includes('min.')) ||
+            (!label && idx === 3)
+          ) {
+            minHours = value;
+          } else if (label.includes('الساعات') || label.includes('hour') || label.includes('credit') || (!label && idx === 2)) {
+            hours = value;
+          }
+        });
+
+        const relations = [];
+        const preRows = Array.from(
+          cTbl.querySelectorAll('table[id$="_PreGV"] tr, table[id*="PreGV"] tr')
+        ).filter((r) => r.querySelectorAll('td').length >= 3 && !r.querySelector('th'));
+
+        for (const pTr of preRows) {
+          const pTds = Array.from(pTr.querySelectorAll('td'));
+          const relCode = cleanCellText(pTds[0]?.textContent);
+          const relType = cleanCellText(pTds[1]?.textContent);
+          const relName = cleanCellText(pTds[2]?.textContent);
+          const relHours = cleanCellText(pTds[3]?.textContent);
+          if (!relName && !relCode) continue;
+          relations.push({
+            code: relCode,
+            type: relType,
+            tier: classifyRelationTier(relType),
+            name: relName,
+            hours: relHours
+          });
         }
-        summaryEl.textContent = L.planSummary(count, 0);
-        if (emptyNode) emptyNode.style.display = count === 0 ? 'block' : 'none';
+
+        const minHoursNum = Number.parseFloat(minHours);
+        const hoursNum = Number.parseFloat(hours);
+        courses.push({
+          lineNo,
+          name,
+          hoursStr: hours,
+          hoursNum: Number.isFinite(hoursNum) ? hoursNum : 0,
+          minHoursStr: minHours,
+          minHoursNum: Number.isFinite(minHoursNum) ? minHoursNum : 0,
+          relations
+        });
+      }
+
+      if (courses.length > 0) {
+        categories.push({
+          id: `cat-${categories.length}`,
+          name: catName || `#${categories.length + 1}`,
+          hours: catHours,
+          courses
+        });
+      }
+    }
+
+    if (categories.length === 0) return null;
+
+    const totalCourses = categories.reduce((sum, c) => sum + c.courses.length, 0);
+    const totalHours =
+      summary.reduce((sum, s) => sum + s.hours, 0) ||
+      categories.reduce((sum, c) => sum + (c.hours || 0), 0);
+
+    return { summary, categories, totalCourses, totalHours };
+  }
+
+  /**
+   * Transforms Reg/AcademicPlan.aspx nested curriculum tables (#gvPlanDesc + #schedualGV)
+   * into a crisp summary strip + searchable, collapsible requirement explorer.
+   */
+  function enhanceAcademicPlan(doc, info) {
+    const pathname = (doc.location && doc.location.pathname ? doc.location.pathname : '').toLowerCase();
+    if (!pathname.includes('academicplan') || !info.mainContent) return;
+
+    info.mainContent.classList.add('just-ux-acadplan');
+    const hostPanel = doc.getElementById('ctl00_contentPH_pnlAcademicPlan') || info.mainContent;
+    if (hostPanel.querySelector('#just-ux-acadplan-app')) return;
+
+    const data = parseAcademicPlanTree(doc);
+    if (!data) return;
+
+    const isEn = info.language === 'en';
+    const L = isEn
+      ? {
+          totalPlanHours: (h) => `${h} Plan Hours`,
+          totalCourses: (n) => `${n} Courses`,
+          categoriesCount: (n) => `${n} Categories`,
+          searchPh: 'Search courses by number, name, or prerequisite/equivalent...',
+          allCategories: 'All Requirements',
+          hasPrereq: 'Has Prerequisites',
+          hasEquiv: 'Has Equivalents',
+          expandAll: 'Expand All',
+          collapseAll: 'Collapse All',
+          showTable: 'Table View',
+          showModern: 'Plan View',
+          creditsUnit: (h) => `${h} Cr`,
+          minStanding: (m) => `Min standing: ${m} cr`,
+          reqHoursBadge: (h) => `${h} Required Hrs`,
+          catCoursesCount: (n) => `${n} courses`,
+          relTitle: 'Prerequisites & Equivalents',
+          emptyMsg: 'No courses in your academic plan match your current search or filter.'
+        }
+      : {
+          totalPlanHours: (h) => `إجمالي الخطة: ${h} ساعة`,
+          totalCourses: (n) => `${n} مساق`,
+          categoriesCount: (n) => `${n} متطلبات`,
+          searchPh: 'ابحث باسم المساق، رقم السطر، المتطلب السابق، أو المساق المكافئ...',
+          allCategories: 'كل المتطلبات',
+          hasPrereq: 'لها متطلب سابق',
+          hasEquiv: 'لها مساق مكافئ',
+          expandAll: 'توسيع الكل',
+          collapseAll: 'طي الكل',
+          showTable: 'عرض الجدول الأصلي',
+          showModern: 'عرض الخطة المرتب',
+          creditsUnit: (h) => `${h} ساعات`,
+          minStanding: (m) => `الحد الأدنى: ${m} س مقطوعة`,
+          reqHoursBadge: (h) => `${h} ساعة مطلوبة`,
+          catCoursesCount: (n) => `${n} مساق`,
+          relTitle: 'المتطلبات والمساقات المكافئة',
+          emptyMsg: 'لا توجد مساقات مطابقة للبحث أو التصفية الحالية.'
+        };
+
+    const gvPlanDesc = doc.getElementById('ctl00_contentPH_gvPlanDesc');
+    const schedualGv = doc.getElementById('ctl00_contentPH_schedualGV');
+    const rawTargets = [];
+    if (gvPlanDesc) rawTargets.push(gvPlanDesc.closest('.just-ux-table-scroll') || gvPlanDesc);
+    if (schedualGv) {
+      const parentTable1 = schedualGv.closest('table#table1');
+      rawTargets.push(parentTable1 || schedualGv.closest('.just-ux-table-scroll') || schedualGv);
+    }
+
+    const app = doc.createElement('section');
+    app.id = 'just-ux-acadplan-app';
+    app.className = 'just-ux-acadplan-app';
+    app.setAttribute(INJECTED_ATTR, 'true');
+
+    // Top Summary Card + Stacked Requirement Bar
+    const summaryCard = doc.createElement('div');
+    summaryCard.className = 'just-ux-acadplan-summary-card';
+
+    const topRow = doc.createElement('div');
+    topRow.className = 'just-ux-finalexam-bar';
+
+    const statsWrap = doc.createElement('div');
+    statsWrap.className = 'just-ux-finalexam-stats';
+    const addStat = (text, cls = '') => {
+      const sp = doc.createElement('span');
+      sp.className = `just-ux-lastreg-stat-pill${cls ? ` ${cls}` : ''}`;
+      sp.textContent = text;
+      statsWrap.appendChild(sp);
+    };
+    if (data.totalHours > 0) addStat(L.totalPlanHours(data.totalHours), 'is-accent');
+    addStat(L.totalCourses(data.totalCourses));
+    addStat(L.categoriesCount(data.categories.length), 'is-ok');
+
+    const btnGroup = doc.createElement('div');
+    btnGroup.className = 'just-ux-acadplan-top-btns';
+
+    const expandToggleBtn = doc.createElement('button');
+    expandToggleBtn.type = 'button';
+    expandToggleBtn.className = 'just-ux-acadplan-btn';
+    expandToggleBtn.textContent = L.collapseAll;
+
+    const viewToggleBtn = doc.createElement('button');
+    viewToggleBtn.type = 'button';
+    viewToggleBtn.className = 'just-ux-lastreg-toggle-btn';
+    viewToggleBtn.textContent = L.showTable;
+
+    btnGroup.appendChild(expandToggleBtn);
+    btnGroup.appendChild(viewToggleBtn);
+
+    topRow.appendChild(statsWrap);
+    topRow.appendChild(btnGroup);
+    summaryCard.appendChild(topRow);
+
+    // Segmented visual hours bar if summary rows exist
+    const barItems = data.summary.length > 0
+      ? data.summary
+      : data.categories.filter((c) => c.hours > 0).map((c) => ({ label: c.name, hours: c.hours }));
+
+    if (barItems.length > 0 && data.totalHours > 0) {
+      const stacked = doc.createElement('div');
+      stacked.className = 'just-ux-plan-stacked-bar';
+      const legend = doc.createElement('div');
+      legend.className = 'just-ux-plan-legend';
+
+      barItems.forEach((seg, idx) => {
+        const segCls = `is-seg-${idx % 6}`;
+        const pct = Math.max(4, (seg.hours / data.totalHours) * 100);
+        const sBlock = doc.createElement('div');
+        sBlock.className = `just-ux-plan-seg ${segCls}`;
+        sBlock.style.width = `${pct.toFixed(2)}%`;
+        sBlock.title = `${seg.label}: ${seg.hours}`;
+        stacked.appendChild(sBlock);
+
+        const leg = doc.createElement('div');
+        leg.className = 'just-ux-plan-leg-item';
+        const dot = doc.createElement('span');
+        dot.className = `just-ux-plan-leg-dot ${segCls}`;
+        const lbl = doc.createElement('span');
+        lbl.className = 'just-ux-plan-leg-label';
+        lbl.textContent = seg.label;
+        const hrs = doc.createElement('span');
+        hrs.className = 'just-ux-plan-leg-hrs';
+        hrs.textContent = `${seg.hours}`;
+        leg.appendChild(dot);
+        leg.appendChild(lbl);
+        leg.appendChild(hrs);
+        legend.appendChild(leg);
+      });
+
+      summaryCard.appendChild(stacked);
+      summaryCard.appendChild(legend);
+    }
+
+    app.appendChild(summaryCard);
+
+    // Search & Filter Controls
+    const filterBar = doc.createElement('div');
+    filterBar.className = 'just-ux-plan-bar just-ux-acadplan-filters';
+
+    const searchRow = doc.createElement('div');
+    searchRow.className = 'just-ux-plan-top';
+    const searchWrap = doc.createElement('div');
+    searchWrap.className = 'just-ux-plan-search-wrap';
+    searchWrap.appendChild(createSvgIcon(ICON_PATHS.search, 'just-ux-plan-search-icon'));
+
+    const searchInput = doc.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'just-ux-plan-search';
+    searchInput.placeholder = L.searchPh;
+    searchInput.setAttribute('aria-label', L.searchPh);
+    searchWrap.appendChild(searchInput);
+
+    const visibleCounter = doc.createElement('span');
+    visibleCounter.className = 'just-ux-plan-summary';
+
+    searchRow.appendChild(searchWrap);
+    searchRow.appendChild(visibleCounter);
+    filterBar.appendChild(searchRow);
+
+    let selectedCatId = 'all';
+    let relationFilter = 'all'; // 'all' | 'prereq' | 'equiv'
+
+    const catPillsWrap = doc.createElement('div');
+    catPillsWrap.className = 'just-ux-plan-pills';
+    const catPillButtons = [];
+
+    const addCatPill = (id, labelText) => {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `just-ux-plan-pill${id === 'all' ? ' is-active' : ''}`;
+      btn.textContent = labelText;
+      btn.addEventListener('click', () => {
+        selectedCatId = id;
+        for (const pb of catPillButtons) pb.classList.toggle('is-active', pb === btn);
+        applyFilters();
+      });
+      catPillButtons.push(btn);
+      catPillsWrap.appendChild(btn);
+    };
+
+    addCatPill('all', L.allCategories);
+    for (const cat of data.categories) {
+      addCatPill(cat.id, `${cat.name} (${cat.courses.length})`);
+    }
+
+    // Secondary toggle chips for Prerequisites & Equivalents
+    const hasAnyPrereq = data.categories.some((c) => c.courses.some((co) => co.relations.some((r) => r.tier === 'prereq' || r.tier === 'coreq')));
+    const hasAnyEquiv = data.categories.some((c) => c.courses.some((co) => co.relations.some((r) => r.tier === 'equivalent')));
+
+    if (hasAnyPrereq) {
+      const pBtn = doc.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'just-ux-plan-pill is-rel-filter';
+      pBtn.textContent = L.hasPrereq;
+      pBtn.addEventListener('click', () => {
+        relationFilter = relationFilter === 'prereq' ? 'all' : 'prereq';
+        pBtn.classList.toggle('is-active', relationFilter === 'prereq');
+        const eq = catPillsWrap.querySelector('.just-ux-plan-pill.is-equiv-filter');
+        if (eq) eq.classList.remove('is-active');
+        applyFilters();
+      });
+      catPillsWrap.appendChild(pBtn);
+    }
+
+    if (hasAnyEquiv) {
+      const eBtn = doc.createElement('button');
+      eBtn.type = 'button';
+      eBtn.className = 'just-ux-plan-pill is-equiv-filter';
+      eBtn.textContent = L.hasEquiv;
+      eBtn.addEventListener('click', () => {
+        relationFilter = relationFilter === 'equiv' ? 'all' : 'equiv';
+        eBtn.classList.toggle('is-active', relationFilter === 'equiv');
+        const pr = catPillsWrap.querySelector('.just-ux-plan-pill.is-rel-filter');
+        if (pr) pr.classList.remove('is-active');
+        applyFilters();
+      });
+      catPillsWrap.appendChild(eBtn);
+    }
+
+    filterBar.appendChild(catPillsWrap);
+    app.appendChild(filterBar);
+
+    // Collapsible Category Accordion Sections
+    const sectionsWrap = doc.createElement('div');
+    sectionsWrap.className = 'just-ux-acadplan-sections';
+
+    const categoryMeta = [];
+    let allExpanded = true;
+
+    for (const cat of data.categories) {
+      const sec = doc.createElement('section');
+      sec.className = 'just-ux-acadplan-cat is-open';
+
+      const secHeader = doc.createElement('button');
+      secHeader.type = 'button';
+      secHeader.className = 'just-ux-acadplan-cat-head';
+      secHeader.setAttribute('aria-expanded', 'true');
+
+      const titleGroup = doc.createElement('div');
+      titleGroup.className = 'just-ux-acadplan-cat-title-wrap';
+      const titleEl = doc.createElement('h3');
+      titleEl.className = 'just-ux-acadplan-cat-title';
+      titleEl.textContent = cat.name;
+      titleGroup.appendChild(titleEl);
+
+      if (cat.hours) {
+        const hrsPill = doc.createElement('span');
+        hrsPill.className = 'just-ux-acadplan-req-hrs';
+        hrsPill.textContent = L.reqHoursBadge(cat.hours);
+        titleGroup.appendChild(hrsPill);
+      }
+
+      const rightMeta = doc.createElement('div');
+      rightMeta.className = 'just-ux-acadplan-cat-meta';
+      const cntBadge = doc.createElement('span');
+      cntBadge.className = 'just-ux-acadplan-cat-count';
+      cntBadge.textContent = L.catCoursesCount(cat.courses.length);
+      rightMeta.appendChild(cntBadge);
+      rightMeta.appendChild(createSvgIcon(ICON_PATHS.chevron, 'just-ux-acadplan-chevron'));
+
+      secHeader.appendChild(titleGroup);
+      secHeader.appendChild(rightMeta);
+      sec.appendChild(secHeader);
+
+      const grid = doc.createElement('div');
+      grid.className = 'just-ux-acadplan-grid';
+
+      const courseMeta = [];
+      for (const course of cat.courses) {
+        const card = doc.createElement('article');
+        card.className = 'just-ux-acadplan-card';
+
+        const cardTop = doc.createElement('div');
+        cardTop.className = 'just-ux-acadplan-card-top';
+
+        const leftChips = doc.createElement('div');
+        leftChips.className = 'just-ux-lastreg-chips';
+        if (course.lineNo) {
+          const ln = doc.createElement('span');
+          ln.className = 'just-ux-lastreg-code';
+          ln.setAttribute('dir', 'ltr');
+          ln.textContent = course.lineNo;
+          leftChips.appendChild(ln);
+        }
+        if (course.hoursStr) {
+          const cr = doc.createElement('span');
+          cr.className = 'just-ux-lastreg-credits';
+          cr.textContent = L.creditsUnit(course.hoursStr);
+          leftChips.appendChild(cr);
+        }
+
+        cardTop.appendChild(leftChips);
+
+        if (course.minHoursNum > 0) {
+          const minBadge = doc.createElement('span');
+          minBadge.className = 'just-ux-acadplan-min-badge';
+          minBadge.textContent = L.minStanding(course.minHoursNum);
+          cardTop.appendChild(minBadge);
+        }
+
+        card.appendChild(cardTop);
+
+        const cTitle = doc.createElement('h4');
+        cTitle.className = 'just-ux-acadplan-course-name';
+        cTitle.textContent = course.name;
+        card.appendChild(cTitle);
+
+        if (course.relations.length > 0) {
+          const relBox = doc.createElement('div');
+          relBox.className = 'just-ux-acadplan-rels';
+          const relHead = doc.createElement('div');
+          relHead.className = 'just-ux-acadplan-rels-title';
+          relHead.textContent = L.relTitle;
+          relBox.appendChild(relHead);
+
+          const relList = doc.createElement('div');
+          relList.className = 'just-ux-acadplan-rels-list';
+
+          for (const rel of course.relations) {
+            const pill = doc.createElement('div');
+            pill.className = `just-ux-acadplan-rel-item is-${rel.tier}`;
+
+            if (rel.type) {
+              const tBadge = doc.createElement('span');
+              tBadge.className = `just-ux-acadplan-rel-type is-${rel.tier}`;
+              tBadge.textContent = rel.type;
+              pill.appendChild(tBadge);
+            }
+
+            const rName = doc.createElement('span');
+            rName.className = 'just-ux-acadplan-rel-name';
+            rName.textContent = rel.name || rel.code;
+            pill.appendChild(rName);
+
+            if (rel.code) {
+              const rCode = doc.createElement('span');
+              rCode.className = 'just-ux-acadplan-rel-code';
+              rCode.setAttribute('dir', 'ltr');
+              rCode.textContent = rel.code;
+              pill.appendChild(rCode);
+            }
+
+            relList.appendChild(pill);
+          }
+
+          relBox.appendChild(relList);
+          card.appendChild(relBox);
+        }
+
+        const hasPrereq = course.relations.some((r) => r.tier === 'prereq' || r.tier === 'coreq');
+        const hasEquiv = course.relations.some((r) => r.tier === 'equivalent');
+        const hay = normalizeSearchText(
+          [
+            course.lineNo,
+            course.name,
+            cat.name,
+            ...course.relations.map((r) => `${r.code} ${r.type} ${r.name}`)
+          ].join(' ')
+        );
+
+        courseMeta.push({ card, course, hasPrereq, hasEquiv, hay });
+        grid.appendChild(card);
+      }
+
+      sec.appendChild(grid);
+      sectionsWrap.appendChild(sec);
+
+      const toggleSection = (forceOpen) => {
+        const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !sec.classList.contains('is-open');
+        sec.classList.toggle('is-open', isOpen);
+        secHeader.setAttribute('aria-expanded', String(isOpen));
+        grid.style.display = isOpen ? 'grid' : 'none';
       };
 
-      const ui = buildPlanToolbar([], applyFilter);
-      emptyNode = ui.emptyMsg;
-      applyFilter('', 'all', ui.summaryBadge);
-
-      const anchor = acadGv.closest('.just-ux-table-scroll') || acadGv;
-      anchor.parentNode.insertBefore(ui.bar, anchor);
+      secHeader.addEventListener('click', () => toggleSection());
+      categoryMeta.push({ id: cat.id, sec, cntBadge, courseMeta, toggleSection });
     }
+
+    const emptyNotice = doc.createElement('div');
+    emptyNotice.className = 'just-ux-plan-empty';
+    emptyNotice.textContent = L.emptyMsg;
+    emptyNotice.style.display = 'none';
+
+    app.appendChild(sectionsWrap);
+    app.appendChild(emptyNotice);
+
+    const applyFilters = () => {
+      const q = normalizeSearchText(searchInput.value);
+      let shownCourses = 0;
+
+      for (const cm of categoryMeta) {
+        const matchCat = selectedCatId === 'all' || cm.id === selectedCatId;
+        let catVisible = 0;
+
+        for (const item of cm.courseMeta) {
+          const matchRel =
+            relationFilter === 'all' ||
+            (relationFilter === 'prereq' && item.hasPrereq) ||
+            (relationFilter === 'equiv' && item.hasEquiv);
+          const matchQ = !q || item.hay.includes(q);
+          const vis = matchCat && matchRel && matchQ;
+          item.card.style.display = vis ? 'flex' : 'none';
+          if (vis) {
+            catVisible += 1;
+            shownCourses += 1;
+          }
+        }
+
+        cm.sec.style.display = catVisible > 0 ? 'block' : 'none';
+        cm.cntBadge.textContent = L.catCoursesCount(catVisible);
+        if ((q || relationFilter !== 'all' || selectedCatId !== 'all') && catVisible > 0) {
+          cm.toggleSection(true);
+        }
+      }
+
+      visibleCounter.textContent = L.totalCourses(shownCourses);
+      emptyNotice.style.display = shownCourses === 0 ? 'block' : 'none';
+    };
+
+    searchInput.addEventListener('input', applyFilters);
+
+    expandToggleBtn.addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      for (const cm of categoryMeta) {
+        cm.toggleSection(allExpanded);
+      }
+      expandToggleBtn.textContent = allExpanded ? L.collapseAll : L.expandAll;
+    });
+
+    let isTableMode = false;
+    const syncViewMode = () => {
+      for (const el of rawTargets) {
+        el.classList.toggle('just-ux-acadplan-raw-hidden', !isTableMode);
+      }
+      filterBar.style.display = isTableMode ? 'none' : 'flex';
+      sectionsWrap.style.display = isTableMode ? 'none' : 'flex';
+      expandToggleBtn.style.display = isTableMode ? 'none' : 'inline-flex';
+      if (isTableMode) emptyNotice.style.display = 'none';
+      else applyFilters();
+      viewToggleBtn.textContent = isTableMode ? L.showModern : L.showTable;
+      viewToggleBtn.classList.toggle('is-active', isTableMode);
+    };
+
+    viewToggleBtn.addEventListener('click', () => {
+      isTableMode = !isTableMode;
+      syncViewMode();
+    });
+
+    syncViewMode();
+    hostPanel.insertBefore(app, hostPanel.firstChild);
   }
 
   function enhanceTables(doc, info, settings) {
@@ -2614,6 +3192,7 @@
     enhancePlanProgressPages(doc, info);
     enhanceTables(doc, info, settings);
     enhanceRealFinalExams(doc, info);
+    enhanceAcademicPlan(doc, info);
   }
 
   /**
@@ -2662,6 +3241,8 @@
       'just-ux-lastreg-row-hidden',
       'just-ux-finalexam',
       'just-ux-finalexam-raw-hidden',
+      'just-ux-acadplan',
+      'just-ux-acadplan-raw-hidden',
       'just-ux-popup-page',
       'just-ux-marks-fieldset',
       'just-ux-marks-raw-hidden',
@@ -2686,6 +3267,7 @@
     parseExamHalls,
     formatExamTimeRange,
     parseFinalExamScheduleRow,
+    parseAcademicPlanTree,
     applyEnhancements,
     destroyEnhancements
   };
