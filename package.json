@@ -1,0 +1,14 @@
+{
+  "name": "just-ux-enhancer",
+  "version": "1.0.1",
+  "description": "Cross-browser WebExtension that modernizes the JUST Student Services Portal UI/UX while preserving its original logo and functionality.",
+  "private": true,
+  "scripts": {
+    "build": "node build/build.mjs",
+    "package": "node build/build.mjs && node build/package.mjs",
+    "test": "node --test tests/unit.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

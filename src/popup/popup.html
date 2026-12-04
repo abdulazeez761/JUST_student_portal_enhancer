@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUST Portal UX Enhancer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand-row">
+        <img src="../../assets/icons/icon-32.png" alt="Extension Icon" class="brand-icon" width="28" height="28">
+        <div>
+          <h1 class="brand-title" data-i18n="brandTitle">JUST Portal Enhancer</h1>
+          <p class="brand-subtitle" data-i18n="brandSubtitle">Modern Student Services UI</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="langToggleBtn" class="lang-toggle-btn" title="Switch language / تغيير اللغة">عربي</button>
+        <span id="statusBadge" class="status-badge status-active">Active</span>
+      </div>
+    </header>
+
+    <main class="popup-body">
+      <section class="control-card primary-toggle">
+        <div class="control-text">
+          <span class="control-title" data-i18n="enableTitle">Enable Portal Redesign</span>
+          <span class="control-desc" data-i18n="enableDesc">Applies modern layout &amp; styles without altering JUST data or logo</span>
+        </div>
+        <label class="switch" aria-label="Enable Portal Redesign">
+          <input type="checkbox" id="toggleEnabled">
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <section class="control-card" id="themeSection">
+        <div class="section-label" data-i18n="themeLabel">Appearance Theme</div>
+        <div class="theme-segmented" role="radiogroup" aria-label="Appearance Theme">
+          <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">
+            <span class="theme-dot theme-dot-light"></span>
+            <span data-i18n="themeLight">Light</span>
+          </button>
+          <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">
+            <span class="theme-dot theme-dot-dark"></span>
+            <span data-i18n="themeDark">Dark</span>
+          </button>
+          <button type="button" class="theme-btn" data-theme="system" aria-pressed="false">
+            <span class="theme-dot theme-dot-system"></span>
+            <span data-i18n="themeSystem">System</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="control-card options-card" id="optionsSection">
+        <div class="section-label" data-i18n="optionsLabel">Interface Options</div>
+
+        <label class="option-row">
+          <span class="option-info">
+            <span class="option-title" data-i18n="searchTitle">Sidebar Quick Search</span>
+            <span class="option-desc" data-i18n="searchDesc">Filter portal menu items &amp; submenus</span>
+          </span>
+          <input type="checkbox" id="toggleSidebarSearch" class="option-checkbox">
+        </label>
+
+        <label class="option-row">
+          <span class="option-info">
+            <span class="option-title" data-i18n="quickTitle">Dashboard Quick Access</span>
+            <span class="option-desc" data-i18n="quickDesc">Show shortcut cards on Home page</span>
+          </span>
+          <input type="checkbox" id="toggleQuickServices" class="option-checkbox">
+        </label>
+
+        <label class="option-row">
+          <span class="option-info">
+            <span class="option-title" data-i18n="tablesTitle">Modern Table Styling</span>
+            <span class="option-desc" data-i18n="tablesDesc">Calm rows, spacing &amp; responsive scroll</span>
+          </span>
+          <input type="checkbox" id="toggleEnhancedTables" class="option-checkbox">
+        </label>
+      </section>
+
+      <div class="portal-action-row">
+        <a href="https://services.just.edu.jo/stuservices/Student/Default.aspx" target="_blank" rel="noopener noreferrer" class="open-portal-btn" id="openPortalBtn" data-i18n="openPortal">
+          Open JUST Student Portal
+        </a>
+        <div class="dua-reminder" role="note">
+          <svg class="dua-heart" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span id="duaReminderText" data-i18n="duaReminder">ادعولي ولوالداي بالرحمة</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="popup-footer">
+      <span id="pageContextLabel" class="context-label">Ready</span>
+      <span id="versionLabel" class="version-label">v1.0.1</span>
+    </footer>
+  </div>
+
+  <script src="../compat/browser-api.js"></script>
+  <script src="../utils/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

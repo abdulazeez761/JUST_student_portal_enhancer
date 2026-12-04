@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "JUST Student Portal — UX Enhancer",
+  "short_name": "JUST UX",
+  "version": "1.0.1",
+  "description": "Modernizes the JUST Student Services Portal UI with Light/Dark themes while preserving its original logo and functionality.",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://services.just.edu.jo/*"
+  ],
+  "action": {
+    "default_title": "JUST Portal UX Enhancer",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://services.just.edu.jo/stuservices/*"
+      ],
+      "css": [
+        "src/content/styles.css"
+      ],
+      "js": [
+        "src/compat/browser-api.js",
+        "src/utils/storage.js",
+        "src/utils/theme.js",
+        "src/content/dom-detector.js",
+        "src/content/marks-enhancer.js",
+        "src/content/dom-enhancer.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_end"
+    }
+  ]
+}
