@@ -38,7 +38,10 @@
         "src/utils/storage.js",
         "src/utils/theme.js",
         "src/content/dom-detector.js",
+        "src/content/portal-parsers.js",
+        "src/content/portal-data.js",
         "src/content/marks-enhancer.js",
+        "src/content/dashboard-home.js",
         "src/content/dom-enhancer.js",
         "src/content/content.js"
       ],

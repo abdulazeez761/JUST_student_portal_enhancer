@@ -439,7 +439,8 @@ function createMockDom(pathname, search = '') {
         return true;
       }
     });
-    el.style = { display: '' };
+    el.style = { display: '', width: '' };
+    el.innerHTML = '';
     el.value = '';
     el.checked = false;
     el.selected = false;
@@ -582,10 +583,10 @@ function createMockDom(pathname, search = '') {
       if (tagAttrOnly) return node.tagName === tagAttrOnly[1].toUpperCase() && node.attributes.has(tagAttrOnly[2]);
       const tagAttr = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)="([^"]*)"\]$/i);
       if (tagAttr) return node.tagName === tagAttr[1].toUpperCase() && (node.getAttribute(tagAttr[2]) || '') === tagAttr[3];
-      const tagIdPrefix = s.match(/^table\[id\^="([^"]+)"\]$/i);
-      if (tagIdPrefix) return node.tagName === 'TABLE' && node.id.startsWith(tagIdPrefix[1]);
-      const tagIdSuffix = s.match(/^table\[id\$="([^"]+)"\]$/i);
-      if (tagIdSuffix) return node.tagName === 'TABLE' && node.id.endsWith(tagIdSuffix[1]);
+      const tagAttrPrefix = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)\^="([^"]+)"\]$/i);
+      if (tagAttrPrefix) return node.tagName === tagAttrPrefix[1].toUpperCase() && (node.getAttribute(tagAttrPrefix[2]) || '').startsWith(tagAttrPrefix[3]);
+      const tagAttrSuffix = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)\$="([^"]+)"\]$/i);
+      if (tagAttrSuffix) return node.tagName === tagAttrSuffix[1].toUpperCase() && (node.getAttribute(tagAttrSuffix[2]) || '').endsWith(tagAttrSuffix[3]);
       const tagCls = s.match(/^([a-z0-9]+)\.([a-z0-9_-]+)$/i);
       if (tagCls) return node.tagName === tagCls[1].toUpperCase() && node.classList.contains(tagCls[2]);
       const tagId = s.match(/^([a-z0-9]+)#([a-z0-9_-]+)$/i);
@@ -795,5 +796,821 @@ test('DOM integration: OrderDocuments, TracePlan, StudentCard, Attendance & Engl
     delete globalThis.document;
     delete globalThis.JustUxDetector;
     delete globalThis.JustUxMarks;
+  }
+});
+
+/**
+ * Minimal zero-dependency HTML -> createMockDom Document parser for testing sanitized HTML fixtures in Node.js.
+ */
+function parseFixtureHtmlToMockDoc(html, pathname = '/stuservices/Student/Default.aspx') {
+  const doc = createMockDom(pathname);
+  const stack = [doc.body];
+  const voidTags = new Set(['br', 'hr', 'img', 'input', 'meta', 'link']);
+  const tokenRe = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z0-9]+)([^>]*)>|([^<]+)/g;
+  let match;
+
+  while ((match = tokenRe.exec(html)) !== null) {
+    const [, closingSlash, tagNameRaw, attrStr, textChunk] = match;
+    const parent = stack[stack.length - 1] || doc.body;
+
+    if (textChunk !== undefined) {
+      if (textChunk) {
+        const txt = textChunk.replace(/&nbsp;/gi, '\u00a0').replace(/&amp;/gi, '&');
+        parent.appendChild(doc.createTextNode(txt));
+      }
+      continue;
+    }
+
+    if (!tagNameRaw) continue;
+    const tagLower = tagNameRaw.toLowerCase();
+
+    if (closingSlash) {
+      for (let i = stack.length - 1; i > 0; i -= 1) {
+        if (stack[i].tagName === tagLower.toUpperCase()) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+
+    const el = doc.createElement(tagLower);
+    const attrRe = /([a-zA-Z0-9:_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+    let am;
+    while ((am = attrRe.exec(attrStr || '')) !== null) {
+      const aName = am[1];
+      const aVal = am[2] ?? am[3] ?? am[4] ?? '';
+      el.setAttribute(aName, aVal);
+      if (aName.toLowerCase() === 'class') el.className = aVal;
+      if (aName.toLowerCase() === 'selected') el.selected = true;
+      if (aName.toLowerCase() === 'style') {
+        const dm = aVal.match(/display\s*:\s*([^;]+)/i);
+        if (dm) el.style.display = dm[1].trim();
+      }
+    }
+
+    // Track innerHTML slice between opening and matching closing tag for <br> schedule parsing
+    if (tagLower === 'td' && attrStr !== undefined) {
+      const startPos = tokenRe.lastIndex;
+      const closePos = html.toLowerCase().indexOf('</td>', startPos);
+      if (closePos !== -1) {
+        el.innerHTML = html.slice(startPos, closePos);
+      }
+    }
+
+    parent.appendChild(el);
+    if (!voidTags.has(tagLower) && !/\/\s*$/.test(attrStr || '')) {
+      stack.push(el);
+    }
+  }
+  return doc;
+}
+
+class MockDOMParser {
+  parseFromString(str) {
+    return parseFixtureHtmlToMockDoc(str);
+  }
+}
+
+test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-min TSPD circuit breaker', async () => {
+  const parsers = require('../src/content/portal-parsers.js');
+  const dataLayer = require('../src/content/portal-data.js');
+  globalThis.JustUxPortalParsers = parsers;
+
+  try {
+    // Allowlisted paths pass cleanly
+    assert.equal(
+      dataLayer.resolveAllowlistedUrl('SemResult/CurrentSemesterResult.aspx'),
+      'https://services.just.edu.jo/stuservices/Student/SemResult/CurrentSemesterResult.aspx'
+    );
+    assert.equal(
+      dataLayer.resolveAllowlistedUrl('Reg/lastregisterdcourses.aspx'),
+      'https://services.just.edu.jo/stuservices/Student/Reg/lastregisterdcourses.aspx'
+    );
+
+    // Forbidden URLs must throw before fetch runs
+    const blockedCases = [
+      '../logout.aspx',
+      'logout.aspx?s=all',
+      'ePayPortal/Login.aspx',
+      'https://services.just.edu.jo/sturegistration/',
+      'Reg/ReviewMark.aspx',
+      'Reg/Documents/OrderDocuments.aspx',
+      'Finance/StudentFine.aspx',
+      'Schedules/RealFinalExams.aspx',
+      'Reg/marks.aspx?tamper=1',
+      'https://evil.example.com/stuservices/Student/Reg/marks.aspx'
+    ];
+    for (const badUrl of blockedCases) {
+      assert.throws(() => dataLayer.resolveAllowlistedUrl(badUrl), /Blocked|forbidden/i, `Should block ${badUrl}`);
+    }
+
+    // Non-GET HTTP methods must throw immediately before fetch runs
+    let fetchCalled = false;
+    await assert.rejects(
+      dataLayer.safeFetchAllowlisted('Reg/marks.aspx', {
+        method: 'POST',
+        fetchImpl: async () => {
+          fetchCalled = true;
+          return { ok: true, status: 200, text: async () => '' };
+        }
+      }),
+      /Only GET|Non-GET/i
+    );
+    assert.equal(fetchCalled, false, 'Non-GET method must never invoke fetchImpl');
+
+    // Validation checks: normal shell (even with passive /TSPD/ script tag) vs challenge vs Login vs invalid
+    assert.equal(parsers.validatePortalHtml('<html><script src="/TSPD/0812ab?type=9"></script><span id="ctl00_nameLbl">[NAME]</span></html>').reason, 'ok');
+    assert.equal(parsers.validatePortalHtml('<script src="/TSPD/0812ab?type=8">window["bobcmn"]</script>').reason, 'tspd');
+    assert.equal(parsers.validatePortalHtml('<script src="/TSPD/0812ab?type=8">TSPD_101_DID</script>').reason, 'tspd');
+    assert.equal(parsers.validatePortalHtml('<div class="LoginDiv"><table class="LoginTable"></table></div>').reason, 'login');
+    assert.equal(parsers.validatePortalHtml('<div>random empty body</div>').reason, 'invalid');
+
+    // /TSPD/ circuit breaker stops queue after 1st challenge and refuses fetches for 15 minutes
+    let memStore = {};
+    globalThis.localStorage = {
+      getItem: (k) => (k in memStore ? memStore[k] : null),
+      setItem: (k, v) => { memStore[k] = String(v); }
+    };
+
+    let fetchAttempts = 0;
+    const snap1 = await dataLayer.syncDashboardData({
+      scopeId: 'test_stu',
+      stepDelayMs: 0,
+      fetchImpl: async (url) => {
+        fetchAttempts += 1;
+        return {
+          ok: true,
+          status: 200,
+          url,
+          text: async () => '<html><script src="/TSPD/abc">bobcmn</script></html>'
+        };
+      }
+    });
+    assert.equal(fetchAttempts, 1, 'Queue must halt immediately after first /TSPD/ challenge');
+    assert.equal(snap1.blocked, true);
+    assert.equal(snap1.blockReason, 'tspd');
+
+    // Second call during 15-minute cooldown must make 0 network requests
+    const snap2 = await dataLayer.syncDashboardData({
+      scopeId: 'test_stu',
+      force: true,
+      stepDelayMs: 0,
+      fetchImpl: async () => {
+        fetchAttempts += 1;
+        return { ok: true, status: 200, text: async () => '' };
+      }
+    });
+    assert.equal(fetchAttempts, 1, 'Cooldown must suppress all subsequent fetches for 15 minutes');
+    assert.equal(snap2.blocked, true);
+
+    await dataLayer.clearSavedDashboardData('test_stu');
+    const postClear = await dataLayer.loadDashboardCache('test_stu');
+    assert.equal(Object.keys(postClear.sources).length, 0, 'clearSavedDashboardData clears cached sources');
+    assert.ok(postClear.tspdBlockedUntil > Date.now(), 'Active TSPD safety cooldown remains preserved after clear');
+
+    // Passive subpage ingestion works without any network fetch (even during TSPD background pause)
+    const finSubDoc = parseFixtureHtmlToMockDoc(`
+      <span id="ctl00_lblStuNo">[ID]</span>
+      <span id="ctl00_contentPH_creditLbl">50.00</span>
+      <span id="ctl00_contentPH_debitLbl">0.00</span>
+      <span id="ctl00_contentPH_lblCurrency">د.أ</span>
+    `, '/stuservices/Student/Finance/CreditDeposit.aspx');
+    const ingested = await dataLayer.ingestSubpageDocument(finSubDoc, 'test_stu');
+    assert.equal(ingested.sourceKey, 'financeCredit');
+    const afterIngest = dataLayer.buildDashboardSnapshot(await dataLayer.loadDashboardCache('test_stu'));
+    assert.equal(afterIngest.finance.balance, 50);
+  } finally {
+    delete globalThis.localStorage;
+    delete globalThis.JustUxPortalParsers;
+  }
+});
+
+test('JustUxPortalParsers parses sanitized fixtures for every portal source with missing-selector fallbacks', () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  globalThis.DOMParser = MockDOMParser;
+  const parsers = require('../src/content/portal-parsers.js');
+
+  try {
+    // 1. CurrentSemesterResult.aspx fixture
+    const gpaHtml = `
+      <select id="ctl00_contentPH_ddlSemester">
+        <option selected="selected" value="20261">الفصل الأول 2026/2027</option>
+      </select>
+      <table id="ctl00_contentPH_currentSemResultGV">
+        <tr><th>رقم السطر</th><th>رمز المساق</th><th>اسم المساق</th><th>رقم الشعبة</th><th>عدد الساعات</th><th>الأعمال</th><th>العلامة</th><th>الرمز</th><th>النتيجة</th><th>الفصل</th></tr>
+        <tr><td>1711011</td><td>CS101</td><td>برمجة الحاسوب</td><td>1</td><td>3</td><td>45</td><td>[GRADE]</td><td>A</td><td>ناجح</td><td>20261</td></tr>
+      </table>
+      <span id="ctl00_contentPH_lblSemAvgWeight">3.80 من 4.20</span>
+      <span id="ctl00_contentPH_lblCumAvgWeight">3.62 من 4.20</span>
+      <span id="ctl00_contentPH_lblCumAvgRank">جيد جداً</span>
+    `;
+    const gpaRes = parsers.parseCurrentSemesterGpa(gpaHtml);
+    assert.equal(gpaRes.ok, true);
+    assert.equal(gpaRes.semGpa, 3.8);
+    assert.equal(gpaRes.cumGpa, 3.62);
+    assert.equal(gpaRes.cumRank, 'جيد جداً');
+    assert.equal(gpaRes.releasedGrades.length, 1);
+    assert.equal(gpaRes.releasedGrades[0].name, 'برمجة الحاسوب');
+    assert.equal(parsers.parseCurrentSemesterGpa('<div>missing</div>').ok, false);
+
+    // 2. Reg/marks.aspx fixture (retakes, failed, exempt, remedial 0990)
+    const marksHtml = `
+      <div id="ctl00_contentPH_pnlTranscript">
+        <div class="sem">
+          <div class="sem-name">معفى</div>
+          <table id="ctl00_rep0_grvCourses">
+            <tr><th>رقم السطر</th><th>رمز المساق</th><th>اسم المساق</th><th>عدد الساعات</th><th>النقاط</th><th>الرمز</th><th>النتيجة</th></tr>
+            <tr><td>2510990</td><td>&nbsp;</td><td>مهارات حاسوب استدراكي</td><td>3</td><td></td><td></td><td>معفى</td></tr>
+            <tr><td>1000101</td><td>&nbsp;</td><td>لغة انجليزية معفاة</td><td>3</td><td></td><td></td><td>معفى</td></tr>
+          </table>
+          <div id="ctl00_rep0_weightDiv" class="sem-details"><div><b>المعدل الفصلي:</b> 0</div><div><b>المعدل التراكمي:</b> 0</div></div>
+        </div>
+        <div class="sem">
+          <div class="sem-name">الفصل الأول 2025/2026</div>
+          <table id="ctl00_rep1_grvCourses">
+            <tr><th>رقم السطر</th><th>رمز المساق</th><th>اسم المساق</th><th>عدد الساعات</th><th>النقاط</th><th>الرمز</th><th>النتيجة</th></tr>
+            <tr><td>1712011</td><td>&nbsp;</td><td>تراكيب البيانات</td><td>3</td><td>0.50</td><td>F</td><td>راسب</td></tr>
+            <tr><td>1711011</td><td>&nbsp;</td><td>مبادئ البرمجة</td><td>3</td><td>3.50</td><td>B+</td><td>ناجح</td></tr>
+          </table>
+          <div id="ctl00_rep1_weightDiv" class="sem-details">
+            <div><b>المعدل الفصلي:</b> 2.00</div>
+            <div><b>المعدل التراكمي:</b> 2.00</div>
+            <div><b>الحالة الفصلية:</b> بلا</div>
+          </div>
+        </div>
+        <div class="sem">
+          <div class="sem-name">الفصل الثاني 2025/2026</div>
+          <table id="ctl00_rep2_grvCourses">
+            <tr><th>رقم السطر</th><th>رمز المساق</th><th>اسم المساق</th><th>عدد الساعات</th><th>النقاط</th><th>الرمز</th><th>النتيجة</th></tr>
+            <tr><td>1712011</td><td>&nbsp;</td><td>تراكيب البيانات</td><td>3</td><td>3.75</td><td>A-</td><td>ناجح</td></tr>
+            <tr><td>1710990</td><td>CS0990</td><td>مساق استدراكي</td><td>3</td><td>3.00</td><td>B-</td><td>ناجح</td></tr>
+          </table>
+          <div id="ctl00_rep2_weightDiv" class="sem-details">
+            <div><b>المعدل الفصلي:</b> 3.75</div>
+            <div><b>المعدل التراكمي:</b> 3.62</div>
+          </div>
+        </div>
+      </div>
+    `;
+    const marksRes = parsers.parseMarksHistory(marksHtml);
+    assert.equal(marksRes.ok, true);
+    // Completed credits: مبادئ البرمجة (3) + retaken تراكيب البيانات (3) = 6 (excludes F older attempt, 0990 remedial, and exempt)
+    assert.equal(marksRes.completedCredits, 6);
+    assert.equal(marksRes.exemptCredits, 3);
+    assert.equal(marksRes.semDelta, 1.75);
+    assert.equal(marksRes.latestSemName, 'الفصل الثاني 2025/2026');
+    assert.equal(parsers.parseMarksHistory('<div>empty</div>').ok, false);
+
+    // 3. Reg/AcademicPlan.aspx fixture (#ctl00_contentPH_gvPlanDesc)
+    const planHtml = `
+      <table id="ctl00_contentPH_gvPlanDesc">
+        <tr><th>المتطلب</th><th>عدد الساعات</th></tr>
+        <tr><td>جامعة إجباري</td><td>18</td></tr>
+        <tr><td>جامعة اختياري</td><td>9</td></tr>
+        <tr><td>كلية إجباري</td><td>24</td></tr>
+        <tr><td>قسم إجباري</td><td>69</td></tr>
+        <tr><td>قسم اختياري</td><td>12</td></tr>
+      </table>
+    `;
+    const planRes = parsers.parseAcademicPlanSummary(planHtml);
+    assert.equal(planRes.ok, true);
+    assert.equal(planRes.totalPlanHours, 132);
+    assert.equal(planRes.breakdown.length, 5);
+    assert.equal(parsers.parseAcademicPlanSummary('<div>missing</div>').ok, false);
+
+    // 4. Reg/TracePlan.aspx fixture
+    const traceHtml = `
+      <table id="ctl00_contentPH_gvRequiredCoursesToCompletePlan">
+        <tr><th>#</th><th>نوع المتطلب</th><th>رقم المجموعة</th><th>رقم السطر</th><th>المساق</th><th>عدد الساعات</th><th>نوع المساق</th></tr>
+        <tr><td>1</td><td>جامعة إجباري</td><td>&nbsp;</td><td>2510101</td><td>العلوم العسكرية</td><td>3</td><td>نظري</td></tr>
+        <tr><td>2</td><td>قسم اختياري</td><td>42</td><td>1714910</td><td>موضوعات خاصة 1</td><td>3</td><td>نظري</td></tr>
+        <tr><td>3</td><td>قسم اختياري</td><td>42</td><td>1714920</td><td>موضوعات خاصة 2</td><td>3</td><td>نظري</td></tr>
+      </table>
+    `;
+    const traceRes = parsers.parseTracePlan(traceHtml);
+    assert.equal(traceRes.ok, true);
+    assert.equal(traceRes.remainingCoursesCount, 3);
+    assert.equal(traceRes.compulsoryCount, 1);
+    assert.equal(traceRes.electiveGroupCount, 1, 'Candidate pool rows grouped honestly as 1 elective group');
+    assert.equal(parsers.parseTracePlan('<div>missing</div>').ok, false);
+
+    // 5. Reg/lastregisterdcourses.aspx fixture
+    const regHtml = `
+      <span id="ctl00_contentPH_semLbl">الفصل الأول 2026/2027</span>
+      <table id="ctl00_contentPH_coursesGV">
+        <tr><th>رقم السطر</th><th>رمز المساق</th><th>رقم الشعبة</th><th>اسم المساق</th><th>الساعات</th><th>القاعة - الوقت</th><th>المدرس</th><th>المكتب</th><th>الرسوم</th><th>حالة الشعبة</th><th>طريقة تدريس المساق</th></tr>
+        <tr><td>1713111</td><td>CS311</td><td>1</td><td>خوارزميات</td><td>3</td><td>ح ث خ - G2-104 - 09:30**10:30<br> -  - </td><td>[NAME]</td><td>C2</td><td>مدفوعة</td><td>مسجل</td><td>وجاهي</td></tr>
+        <tr><td>1713222</td><td>CS322</td><td>2</td><td>تعلم إلكتروني</td><td>3</td><td>غير محدد - غير متزامن<br> -  - </td><td>[NAME]</td><td></td><td>مدفوعة</td><td>مسجل</td><td>إلكتروني</td></tr>
+      </table>
+      <table id="ctl00_contentPH_gvForms"><tr><td colspan="8">لا يوجد طلبات</td></tr></table>
+    `;
+    const regRes = parsers.parseLastRegisteredCourses(regHtml);
+    assert.equal(regRes.ok, true);
+    assert.equal(regRes.registeredHours, 6);
+    assert.equal(regRes.coursesCount, 2);
+    assert.equal(regRes.sessions.length, 1);
+    assert.deepEqual(regRes.sessions[0].days, [0, 2, 4]);
+    assert.equal(regRes.sessions[0].room, 'G2-104');
+    assert.equal(regRes.sessions[0].timeDisplay, '09:30 - 10:30');
+    assert.equal(regRes.asyncCourses.length, 1);
+    assert.equal(regRes.withdrawalForms.length, 0);
+    assert.equal(parsers.parseLastRegisteredCourses('<div>missing</div>').ok, false);
+
+    // 6. Finance/CreditDeposit.aspx + Finance/FeesPostponeStatus.aspx fixtures
+    const finHtml = `
+      <span id="ctl00_contentPH_creditLbl">25.50</span>
+      <span id="ctl00_contentPH_debitLbl">140.00</span>
+      <span id="ctl00_contentPH_lblCurrency">د.أ</span>
+    `;
+    const postHtml = `<span id="ctl00_contentPH_lblFeesPostponeStatus">ليس لديك تأجيل دفع رسوم</span>`;
+    const finRes = parsers.parseFinanceStatus(finHtml, postHtml);
+    assert.equal(finRes.ok, true);
+    assert.equal(finRes.balance, 25.5);
+    assert.equal(finRes.dues, 140);
+    assert.equal(finRes.hasDues, true);
+    assert.equal(finRes.hasDeferment, false);
+    assert.equal(parsers.parseFinanceStatus('<div>missing</div>', null).ok, false);
+
+    // 7. Registration appointment countdown parser
+    const refNow = new Date(2026, 11, 4, 10, 0, 0).getTime();
+    const regAppt = parsers.parseRegistrationAppointment(
+      'المستوى الأكاديمي : [LEVEL] / موعد التسجيل لك في 06/12/2026 09:00:00 ص',
+      refNow
+    );
+    assert.equal(regAppt.ok, true);
+    assert.equal(regAppt.state, 'upcoming');
+    assert.equal(parsers.parseRegistrationAppointment('').ok, false);
+
+    // 8. OnlineExamSchedule.aspx (duplicate RTL + LTR tables -> NO double count) + finalExam.aspx
+    const onlineExamHtml = `
+      <div id="ctl00_contentPH_pnlSchedule">
+        <table dir="rtl" border="1">
+          <tr><th>الفصل الدراسي</th><th>اسم المساق</th><th>رمز المساق</th><th>نوع الإمتحان</th><th>التاريخ</th><th>الوقت</th><th>المختبر</th><th>موقع المختبر</th><th>رقم الجهاز</th><th>حالة الطالب</th></tr>
+          <tr><td>20261</td><td>نظرية التشفير</td><td>أ س261</td><td>نصفي</td><td>20/12/2026</td><td>11:00</td><td>Lab 3</td><td>G1</td><td>14</td><td>فعال</td></tr>
+        </table>
+        <table dir="ltr" border="1">
+          <tr><th>Semester</th><th>Course Name</th><th>Course Symbol</th><th>Exam Type</th><th>Date</th><th>Time</th><th>Lab Name</th><th>Lab Location</th><th>PC No</th><th>Status</th></tr>
+          <tr><td>20261</td><td>Cryptography</td><td>CIS261</td><td>Midterm</td><td>20/12/2026</td><td>11:00</td><td>Lab 3</td><td>G1</td><td>14</td><td>Active</td></tr>
+        </table>
+      </div>
+    `;
+    const finalExamHtml = `<table id="ctl00_contentPH_examsGV"><tr><td colspan="9">لا يوجد امتحانات</td></tr></table>`;
+    const examRes = parsers.parseExams(onlineExamHtml, finalExamHtml);
+    assert.equal(examRes.ok, true);
+    assert.equal(examRes.exams.length, 1, 'Must parse RTL table only without double-counting duplicate LTR table');
+    assert.equal(examRes.exams[0].courseName, 'نظرية التشفير');
+    assert.equal(parsers.parseExams('<div>empty</div>', '<div>empty</div>').ok, false);
+
+    // 9. Requests status (Withdrawal + Incomplete + empty tables)
+    const withdrawalHtml = `
+      <table id="ctl00_contentPH_gvStudentFormsList">
+        <tr><th>رقم الطلب</th><th>نوع النموذج</th><th>الحالة</th></tr>
+        <tr><td>[ID]</td><td>زيادة عبء</td><td>قيد الدراسة</td></tr>
+      </table>
+      <table id="ctl00_contentPH_gvExtraSemForms"><tr><td colspan="3">لا يوجد طلبات</td></tr></table>
+      <table id="ctl00_contentPH_gvUniversityWithdrawForms"><tr><td colspan="3">لا يوجد طلبات</td></tr></table>
+    `;
+    const incompleteHtml = `
+      <table id="ctl00_contentPH_gvLastRequests"><tr><td colspan="10">لا يوجد أعذار حتى الآن</td></tr></table>
+      <table id="ctl00_contentPH_gvStudentMedicalExcuse"><tr><td colspan="5">لا يوجد بيانات</td></tr></table>
+    `;
+    const reqRes = parsers.parseRequestsStatus({ withdrawalDoc: withdrawalHtml, incompleteDoc: incompleteHtml });
+    assert.equal(reqRes.ok, true);
+    assert.equal(reqRes.items.length, 1);
+    assert.equal(reqRes.items[0].tier, 'pending');
+    assert.equal(parsers.parseRequestsStatus({}).ok, false);
+
+    // 10. Info/GuidanceMsg.aspx (empty vs populated hashes)
+    const msgEmptyHtml = `
+      <table id="ctl00_contentPH_gvAffairMsgs"><tr><td colspan="3">لا يوجد رسائل</td></tr></table>
+      <table id="ctl00_contentPH_inboxGV"><tr><td colspan="11">لا يوجد رسائل</td></tr></table>
+    `;
+    const msgEmpty = parsers.parseGuidanceMessages(msgEmptyHtml);
+    assert.equal(msgEmpty.ok, true);
+    assert.equal(msgEmpty.totalCount, 0);
+
+    const msgFullHtml = `
+      <table id="ctl00_contentPH_gvAffairMsgs"><tr><td>[NAME]</td><td>رسالة بخصوص الإرشاد</td><td>01/12/2026</td></tr></table>
+      <table id="ctl00_contentPH_inboxGV"><tr><td colspan="11">لا يوجد رسائل</td></tr></table>
+    `;
+    const msgFull = parsers.parseGuidanceMessages(msgFullHtml);
+    assert.equal(msgFull.ok, true);
+    assert.equal(msgFull.totalCount, 1);
+    assert.ok(msgFull.combinedHash.length > 0);
+    assert.equal(parsers.parseGuidanceMessages('<div>missing</div>').ok, false);
+
+    // 11. Default.aspx Home Notices (urgent vs info, excludes #ctl00_contentPH_HyperLink1)
+    const homeDoc = parseFixtureHtmlToMockDoc(`
+      <div class="mainContent">
+        <table id="table1">
+          <tr><td>
+            <div id="ctl00_contentPH_pnlDreamSpark">
+              <span class="NotificationSpan">هام: آخر موعد لتقديم الطلبات بتاريخ 15/12/2026 <a href="Reg/TracePlan.aspx">تفاصيل</a></span>
+            </div>
+            <span class="NotificationSpan"><a id="ctl00_contentPH_HyperLink1" href="http://www.onlinecourses.com/">Get Information From Top Accredited Schools</a></span>
+          </td></tr>
+        </table>
+      </div>
+    `);
+    const homeNotices = parsers.parseHomeNotices(homeDoc);
+    assert.equal(homeNotices.length, 1, 'Leftover onlinecourses HyperLink1 banner must be excluded');
+    assert.equal(homeNotices[0].category, 'urgent');
+    assert.equal(homeNotices[0].date, '15/12/2026');
+  } finally {
+    delete globalThis.Node;
+    delete globalThis.DOMParser;
+  }
+});
+
+test('DOM integration: Home Dashboard renders KPIs, sections, merged Favorites+QuickAccess, hides template link, and tears down cleanly', async () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  const detector = require('../src/content/dom-detector.js');
+  const parsers = require('../src/content/portal-parsers.js');
+  const dataLayer = require('../src/content/portal-data.js');
+  const dashboard = require('../src/content/dashboard-home.js');
+  const enhancer = require('../src/content/dom-enhancer.js');
+  const storage = require('../src/utils/storage.js');
+
+  globalThis.JustUxDetector = detector;
+  globalThis.JustUxPortalParsers = parsers;
+  globalThis.JustUxPortalData = dataLayer;
+  globalThis.JustUxDashboard = dashboard;
+
+  // Provide pinned bookmark & prevent live network by presetting TSPD cooldown in memory
+  let memLocal = {
+    justUxPortalData: {
+      pinnedPages: [{ key: 'reg/marks', href: 'Reg/marks.aspx', label: 'كشف العلامات' }],
+      recentPages: [{ key: 'info/studentinfo', href: 'Info/StudentInfo.aspx', label: 'المعلومات الشخصية', ts: 1 }],
+      absences: {},
+      dismissedNotices: {}
+    },
+    justUxDashboardCache: {
+      cacheVersion: 2,
+      scopeId: '',
+      tspdBlockedUntil: Date.now() + 600000,
+      lastBlockReason: 'tspd',
+      seenMessagesHash: '',
+      sources: {}
+    }
+  };
+
+  globalThis.browser = {
+    runtime: { getManifest: () => ({ version: '1.0.1' }) },
+    storage: {
+      local: {
+        get: async (q) => Object.fromEntries(Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]])),
+        set: async (items) => { Object.assign(memLocal, items); }
+      },
+      sync: { get: async (q) => q, set: async () => {} }
+    }
+  };
+  delete require.cache[require.resolve('../src/compat/browser-api.js')];
+  globalThis.JustUxCompat = require('../src/compat/browser-api.js');
+  globalThis.JustUxStorage = storage;
+
+  try {
+    const homeDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="InfoDiv">
+          <span id="ctl00_nameLbl">[NAME]</span>
+          <span id="ctl00_lblStuNo">[ID]</span>
+          <span id="ctl00_lblStudentLevelAndRegDate">المستوى : [LEVEL] / 20/12/2026 09:00 ص</span>
+        </div>
+        <div class="columnsWrapper">
+          <div class="menuDiv">
+            <ul id="ctl00_MainMenuOnSeat">
+              <li><a href="Default.aspx">الصفحة الرئيسية</a></li>
+              <li class="HasSubMenu">
+                <div class="ContainerSubMenu" style="display:block"><div class="SubMenuDiv"><ul>
+                  <li><a href="Reg/marks.aspx">كشف العلامات</a></li>
+                  <li><a href="Reg/AcademicPlan.aspx">الخطة الأكاديمية</a></li>
+                  <li><a href="Reg/lastregisterdcourses.aspx">آخر المواد المسجلة</a></li>
+                </ul></div></div>
+                <a>التسجيل</a>
+              </li>
+              <li><a href="https://services.just.edu.jo/complaintsandsuggestions">الشكاوى والاقتراحات</a></li>
+              <li><a href="Passwords/ChangeADpass.aspx">تغيير كلمة السر</a></li>
+            </ul>
+          </div>
+          <div class="mainContent">
+            <table id="table1">
+              <tr><td>
+                <div id="ctl00_contentPH_pnlDreamSpark">
+                  <span class="NotificationSpan">تنبيه بخصوص مواعيد التسجيل 10/12/2026</span>
+                </div>
+                <span class="NotificationSpan"><a id="ctl00_contentPH_HyperLink1" href="http://www.onlinecourses.com/">Get Information From Top Accredited Schools</a></span>
+              </td></tr>
+            </table>
+          </div>
+        </div>
+        <div id="FooterDiv" class="Footer">جميع الحقوق محفوظة</div>
+      </form>
+    `, '/stuservices/Student/Default.aspx');
+
+    globalThis.document = homeDoc;
+    enhancer.applyEnhancements(homeDoc, { enabled: true, theme: 'light', sidebarSearch: true, showQuickServices: true, enhancedTables: true });
+
+    // Allow microtasks (loadPortalDataSafe + syncDashboardData cache read) to flush
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.ok(homeDoc.querySelector('.just-ux-dash-root'), 'Dashboard root rendered on Default.aspx');
+    assert.equal(homeDoc.querySelectorAll('.just-ux-kpi-card').length, 4, 'Exactly 4 KPI cards rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-today-card'), 'Today classes widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-upcoming-card'), 'Upcoming deadlines/exams widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-requests-card'), 'Requests status widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-messages-card'), 'Messages widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-notices-card'), 'Categorized notices widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-plan-card'), 'Study plan progress widget rendered');
+    assert.ok(homeDoc.querySelector('.just-ux-footer-help'), 'Footer Help links block rendered');
+    assert.equal(homeDoc.querySelector('.just-ux-hub-shortcuts'), null, 'Separate favorites/recents chip row removed to eliminate duplication');
+
+    // Verify pinned card appears first in merged Quick Access grid and is deduplicated
+    const quickWraps = homeDoc.querySelectorAll('.just-ux-quick-card-wrap');
+    assert.ok(quickWraps.length >= 3);
+    assert.equal(quickWraps[0].classList.contains('is-pinned'), true, 'Pinned page appears first in unified quick grid');
+    const marksCards = quickWraps.filter((w) => (w.querySelector('.just-ux-quick-card')?.getAttribute('href') || '').toLowerCase().includes('reg/marks'));
+    assert.equal(marksCards.length, 1, 'Pinned page is not duplicated in quick grid');
+
+    // Verify leftover template banner is hidden via CSS class, NOT deleted from ASP.NET form
+    const hyperLink = homeDoc.getElementById('ctl00_contentPH_HyperLink1');
+    assert.ok(hyperLink, 'Native HyperLink1 stays in DOM inside aspnetForm');
+    assert.equal(hyperLink.closest('.NotificationSpan').classList.contains('just-ux-template-link-hidden'), true);
+
+    // Inactive submenu collapsed by default; Home link highlighted active
+    const subMenus = homeDoc.querySelectorAll('.ContainerSubMenu');
+    assert.equal(subMenus[0].style.display, 'none', 'Inactive sidebar submenu collapses by default');
+    assert.ok(homeDoc.querySelector('a.just-ux-nav-active'), 'Current Home link highlighted active in sidebar');
+
+    // Teardown checks
+    enhancer.destroyEnhancements(homeDoc);
+    assert.equal(homeDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0, 'All injected dashboard & help elements removed cleanly');
+    assert.equal(hyperLink.closest('.NotificationSpan').classList.contains('just-ux-template-link-hidden'), false, 'Native template banner class restored on teardown');
+    assert.equal(subMenus[0].style.display, 'block', 'Submenu original inline display restored on teardown');
+  } finally {
+    delete globalThis.document;
+    delete globalThis.Node;
+    delete globalThis.JustUxDetector;
+    delete globalThis.JustUxPortalParsers;
+    delete globalThis.JustUxPortalData;
+    delete globalThis.JustUxDashboard;
+    delete globalThis.JustUxCompat;
+    delete globalThis.JustUxStorage;
+    delete globalThis.browser;
+  }
+});
+
+test('DOM integration: Home Dashboard renders live English/LTR mode, financial dues alert, study plan bar, and messages new indicator', async () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  globalThis.DOMParser = MockDOMParser;
+  const detector = require('../src/content/dom-detector.js');
+  const parsers = require('../src/content/portal-parsers.js');
+  const dataLayer = require('../src/content/portal-data.js');
+  const dashboard = require('../src/content/dashboard-home.js');
+  const enhancer = require('../src/content/dom-enhancer.js');
+  const theme = require('../src/utils/theme.js');
+
+  globalThis.JustUxDetector = detector;
+  globalThis.JustUxPortalParsers = parsers;
+  globalThis.JustUxPortalData = dataLayer;
+  globalThis.JustUxDashboard = dashboard;
+
+  const scopeId = parsers.hashString('[ID]');
+  const nowFuture = Date.now() + 60 * 60 * 1000;
+  let memLocal = {
+    justUxPortalData: { pinnedPages: [], recentPages: [], absences: {}, dismissedNotices: {} },
+    justUxDashboardCache: {
+      cacheVersion: 2,
+      scopeId,
+      tspdBlockedUntil: nowFuture,
+      lastBlockReason: 'tspd',
+      seenMessagesHash: 'older-hash',
+      sources: {
+        lastRegistered: {
+          fetchedAt: Date.now(),
+          data: {
+            ok: true,
+            semesterLabel: 'First 2026/2027',
+            registeredHours: 12,
+            coursesCount: 4,
+            courses: [],
+            sessions: [],
+            asyncCourses: [{ code: 'CIS400', section: '1', name: 'Graduation Project', instructor: '[NAME]', delivery: 'Online' }],
+            withdrawalForms: []
+          }
+        },
+        financeCredit: {
+          fetchedAt: Date.now(),
+          data: { ok: true, balance: 0, dues: 250, currency: 'JOD', hasDues: true, postponeText: '', hasDeferment: false }
+        },
+        gpa: {
+          fetchedAt: Date.now(),
+          data: { ok: true, semGpa: 3.9, cumGpa: 3.7, cumRank: 'Excellent', termName: 'First', releasedGrades: [] }
+        },
+        marks: {
+          fetchedAt: Date.now(),
+          data: { ok: true, completedCredits: 90, exemptCredits: 3, latestSemGpa: 3.9, prevSemGpa: 3.6, semDelta: 0.3, latestSemName: 'Second', latestCourses: [] }
+        },
+        academicPlan: {
+          fetchedAt: Date.now(),
+          data: {
+            ok: true,
+            totalPlanHours: 132,
+            breakdown: [
+              { label: 'University Compulsory', categoryKey: 'univ_compulsory', hours: 18 },
+              { label: 'Department Compulsory', categoryKey: 'dept_compulsory', hours: 114 }
+            ]
+          }
+        },
+        tracePlan: {
+          ok: true,
+          fetchedAt: Date.now(),
+          data: { ok: true, remainingCoursesCount: 14, compulsoryCount: 12, compulsoryHours: 36, electiveGroupCount: 1, byCategory: {} }
+        },
+        messages: {
+          fetchedAt: Date.now(),
+          data: { ok: true, totalCount: 2, messages: [{ source: 'advisor', preview: '[NAME]', hash: 'h1' }], combinedHash: 'new-hash' }
+        }
+      }
+    }
+  };
+
+  globalThis.browser = {
+    runtime: { getManifest: () => ({ version: '1.0.1' }) },
+    storage: {
+      local: {
+        get: async (q) => Object.fromEntries(Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]])),
+        set: async (items) => { Object.assign(memLocal, items); }
+      },
+      sync: { get: async (q) => q, set: async () => {} }
+    }
+  };
+  delete require.cache[require.resolve('../src/compat/browser-api.js')];
+  globalThis.JustUxCompat = require('../src/compat/browser-api.js');
+
+  try {
+    const enDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="InfoDiv_En">
+          <span id="ctl00_nameLbl">[NAME]</span>
+          <span id="ctl00_lblStuNo">[ID]</span>
+          <span id="ctl00_lblStudentLevelAndRegDate">Level: [LEVEL] / 25/12/2026 10:00 AM</span>
+        </div>
+        <div class="columnsWrapper">
+          <div class="menuDiv_En">
+            <ul id="ctl00_MainMenuOnSeat">
+              <li><a href="Default_En.aspx">Home Page</a></li>
+              <li><a href="Reg/marks.aspx">Grades</a></li>
+            </ul>
+          </div>
+          <div class="mainContent_En"></div>
+        </div>
+        <div id="FooterDiv" class="Footer_En">All Rights Reserved</div>
+      </form>
+    `, '/stuservices/Student/Default_En.aspx');
+
+    globalThis.document = enDoc;
+    const settings = { enabled: true, theme: 'dark', sidebarSearch: true, showQuickServices: true, enhancedTables: true };
+    theme.applyRootClasses(enDoc.documentElement, settings, 'ltr');
+    enhancer.applyEnhancements(enDoc, settings);
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.equal(enDoc.documentElement.classList.contains('just-ux-theme-dark'), true);
+    assert.equal(enDoc.documentElement.classList.contains('just-ux-ltr'), true);
+    assert.ok(enDoc.querySelector('.just-ux-dash-title').textContent.includes('Student Dashboard'));
+    assert.ok(
+      enDoc.querySelectorAll('.just-ux-kpi-card').some((c) => c.classList.contains('is-danger')),
+      'Finance card highlights dues > 0 with danger class'
+    );
+    assert.ok(enDoc.querySelector('.just-ux-msg-new-badge'), 'Messages card flags new message since last visit');
+    assert.equal(enDoc.querySelectorAll('.just-ux-plan-seg').length, 2, 'Study plan stacked segments render cleanly');
+    assert.ok(enDoc.querySelector('.just-ux-dash-empty-box').textContent.includes('No classes scheduled today'));
+  } finally {
+    delete globalThis.document;
+    delete globalThis.Node;
+    delete globalThis.DOMParser;
+    delete globalThis.JustUxDetector;
+    delete globalThis.JustUxPortalParsers;
+    delete globalThis.JustUxPortalData;
+    delete globalThis.JustUxDashboard;
+    delete globalThis.JustUxCompat;
+    delete globalThis.browser;
+  }
+});
+
+test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances populated dropdown results cleanly', () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  const detector = require('../src/content/dom-detector.js');
+  const enhancer = require('../src/content/dom-enhancer.js');
+  globalThis.JustUxDetector = detector;
+
+  try {
+    // 1. Balanced-parens hall parser for multi-lab strings with nested "(المباني الطبية)"
+    const halls = enhancer.parseExamHalls(
+      'ONLINE LAB N2L-1 (السعة: 64) (الموقع: Online Labs (المباني الطبية)) ONLINE LAB NB66 (السعة: 170) (الموقع: Online Labs (مجمع القاعات الصفية))'
+    );
+    assert.equal(halls.length, 2);
+    assert.deepEqual(halls[0], {
+      name: 'ONLINE LAB N2L-1',
+      capacity: '64',
+      location: 'Online Labs (المباني الطبية)'
+    });
+    assert.deepEqual(halls[1], {
+      name: 'ONLINE LAB NB66',
+      capacity: '170',
+      location: 'Online Labs (مجمع القاعات الصفية)'
+    });
+
+    // 2. Bidi/military time normalization ("1100 - 1000" -> "10:00 – 11:00")
+    assert.equal(enhancer.formatExamTimeRange('1100 - 1000'), '10:00 – 11:00');
+    assert.equal(enhancer.formatExamTimeRange('1000 - 1100'), '10:00 – 11:00');
+    assert.equal(enhancer.formatExamTimeRange('13:30 - 14:30'), '13:30 – 14:30');
+
+    // 3. Row parsing splits delivery mode & computes upcoming vs past relative to nowMs
+    const refNow = new Date(2026, 11, 4, 10, 0, 0).getTime();
+    const parsedUpcoming = enhancer.parseFinalExamScheduleRow(
+      [
+        '[LINE_NO]',
+        'CIS261',
+        'نظرية التشفير (امتحان محوسب)',
+        'امتحان أول',
+        'Sun 06/12/2026',
+        '1100 - 1000',
+        'ONLINE LAB SA1 (السعة: 190) (الموقع: Online Labs (عمادة شؤون الطلبة))'
+      ],
+      refNow
+    );
+    assert.equal(parsedUpcoming.courseName, 'نظرية التشفير');
+    assert.equal(parsedUpcoming.deliveryMode, 'cbt');
+    assert.equal(parsedUpcoming.statusTier, 'upcoming');
+    assert.equal(parsedUpcoming.diffDays, 2);
+    assert.equal(parsedUpcoming.timeFormatted, '10:00 – 11:00');
+    assert.equal(parsedUpcoming.halls[0].name, 'ONLINE LAB SA1');
+
+    // 4. DOM enhancement on populated RealFinalExams.aspx & empty state guard
+    const emptyDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="RealFinalExams.aspx">جدول الامتحانات</a></li></ul></div>
+        <div class="mainContent">
+          <fieldset>
+            <legend>جدول الامتحانات</legend>
+            <select id="ctl00_contentPH_ddlExamTypes"><option value="0">اختر</option></select>
+            <table id="ctl00_contentPH_gvExamSchedules"><tbody><tr><td colspan="7">لا يوجد امتحانات</td></tr></tbody></table>
+          </fieldset>
+        </div>
+      </form>
+    `, '/stuservices/Student/Schedules/RealFinalExams.aspx');
+    globalThis.document = emptyDoc;
+    enhancer.applyEnhancements(emptyDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
+    assert.equal(emptyDoc.getElementById('just-ux-finalexam-app'), null, 'Empty gvExamSchedules must not mount cards UI');
+
+    const popDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="RealFinalExams.aspx">جدول الامتحانات</a></li></ul></div>
+        <div class="mainContent">
+          <fieldset>
+            <legend>جدول الامتحانات</legend>
+            <select id="ctl00_contentPH_ddlExamTypes"><option selected="selected" value="1">امتحان أول</option></select>
+            <table id="ctl00_contentPH_gvExamSchedules">
+              <tbody>
+                <tr><th>رقم السطر</th><th>رمز المساق</th><th>المساق</th><th>نوع الامتحان</th><th>التاريخ</th><th>الوقت</th><th>القاعات</th></tr>
+                <tr><td>[LINE_NO]</td><td>CIS261</td><td>نظرية التشفير (امتحان محوسب)</td><td>امتحان أول</td><td>Sun 06/12/2026</td><td>1100 - 1000</td><td>ONLINE LAB N2L-1 (السعة: 64) (الموقع: Online Labs (المباني الطبية)) ONLINE LAB SA1 (السعة: 190) (الموقع: Online Labs (عمادة شؤون الطلبة))</td></tr>
+                <tr><td>[LINE_NO]</td><td>BIT441</td><td>تراسل بيانات الأعمال (امتحان ورقي)</td><td>امتحان أول</td><td>Sat 14/11/2026</td><td>1100 - 1000</td><td>NG76 (السعة: 420) (الموقع: مجمع القاعات الصفية)</td></tr>
+              </tbody>
+            </table>
+          </fieldset>
+        </div>
+      </form>
+    `, '/stuservices/Student/Schedules/RealFinalExams.aspx');
+    globalThis.document = popDoc;
+    enhancer.applyEnhancements(popDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
+
+    const app = popDoc.getElementById('just-ux-finalexam-app');
+    assert.ok(app, 'Cards workspace renders when RealFinalExams table is populated');
+    assert.equal(popDoc.querySelectorAll('.just-ux-finalexam-card').length, 2);
+    assert.equal(popDoc.querySelectorAll('.just-ux-finalexam-hall-chip').length, 3, 'Splits 2+1 halls into 3 structured chips');
+    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), true);
+
+    // Filter by Paper exam mode pill
+    const pills = popDoc.querySelectorAll('.just-ux-plan-pill');
+    const paperPill = pills.find((p) => p.textContent === 'ورقي');
+    assert.ok(paperPill);
+    paperPill.click();
+    const cards = popDoc.querySelectorAll('.just-ux-finalexam-card');
+    assert.equal(cards.filter((c) => c.style.display !== 'none').length, 1);
+
+    // Switch to Table View and confirm raw table becomes visible
+    const toggleBtn = app.querySelector('.just-ux-lastreg-toggle-btn');
+    toggleBtn.click();
+    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), false);
+
+    // Teardown restores cleanly
+    enhancer.destroyEnhancements(popDoc);
+    assert.equal(popDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0);
+    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), false);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.Node;
+    delete globalThis.JustUxDetector;
   }
 });

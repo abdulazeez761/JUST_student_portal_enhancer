@@ -74,7 +74,18 @@
     close: ['M18 6 6 18', 'm6 6 12 12'],
     clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
     star: ['M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'],
-    bell: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0']
+    bell: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0'],
+    refresh: ['M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5', 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16', 'M16 16h5v5'],
+    trash: ['M3 6h18', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'],
+    sun: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'],
+    moon: ['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
+    alert: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z', 'M12 9v4', 'M12 17h.01'],
+    info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 16v-4', 'M12 8h.01'],
+    check: ['M22 11.08V12a10 10 0 1 1-5.93-9.14', 'm9 11 3 3L22 4'],
+    help: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
+    trendUp: ['m22 7-8.5 8.5-5-5L2 17', 'M16 7h6v6'],
+    trendDown: ['m22 17-8.5-8.5-5 5L2 7', 'M16 17h6v-6'],
+    award: ['M12 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M15.477 12.89 17 22l-5-3-5 3 1.523-9.11']
   };
 
   /**
@@ -338,11 +349,12 @@
         directAnchor.setAttribute('tabindex', '0');
       }
 
-      // Highlight direct link match
+      // Highlight direct link match (including /student/ vs Default.aspx and *_En variants)
       const directHref = directAnchor.getAttribute('href') || '';
       const directPath = resolvePathname(directHref, doc.location);
       const directKey = canonicalRouteKey(directPath);
-      if (directPath && directPath === currentPath) {
+      const activeRouteKey = canonicalRouteKey(currentPath);
+      if (directPath && (directPath === currentPath || (directKey && directKey === activeRouteKey))) {
         directAnchor.classList.add('just-ux-nav-active');
         directAnchor.setAttribute('aria-current', 'page');
         currentNavLabel = getCleanAnchorText(directAnchor);
@@ -351,7 +363,7 @@
         leafNavItems.push({ li, anchor: directAnchor, key: directKey, href: directHref, label: getCleanAnchorText(directAnchor) });
       }
 
-      // Enhance submenu items and auto-expand active category
+      // Enhance submenu items: collapse inactive sections by default, expand active category
       if (subContainer) {
         if (typeof subContainer.dataset.justUxOrigDisplay === 'undefined') {
           subContainer.dataset.justUxOrigDisplay = subContainer.style.display || '';
@@ -369,7 +381,7 @@
           const subHref = subLink.getAttribute('href') || '';
           const subPath = resolvePathname(subHref, doc.location);
           const subKey = canonicalRouteKey(subPath);
-          if (subPath && subPath === currentPath) {
+          if (subPath && (subPath === currentPath || (subKey && subKey === activeRouteKey))) {
             subLink.classList.add('just-ux-nav-active');
             subLink.setAttribute('aria-current', 'page');
             hasActiveChild = true;
@@ -393,6 +405,9 @@
         if (hasActiveChild) {
           li.classList.add('just-ux-parent-active');
           subContainer.style.display = 'block';
+        } else {
+          li.classList.remove('just-ux-parent-active');
+          subContainer.style.display = 'none';
         }
 
         // Sync expanded class with JUST's jQuery toggle
@@ -506,7 +521,8 @@
       }
 
       shortcutsPanel.replaceChildren();
-      if (pinned.length === 0) {
+      // On Home page, pinned items are merged directly into the Quick Access grid to avoid duplication
+      if (pinned.length === 0 || info.pageType === 'dashboard') {
         shortcutsPanel.style.display = 'none';
         return;
       }
@@ -709,10 +725,41 @@
   }
 
   /**
-   * Builds dashboard quick-access cards exclusively from real visible links in #ctl00_MainMenuOnSeat.
-   * Zero fabricated student data.
+   * Hides the leftover template banner (#ctl00_contentPH_HyperLink1) safely via CSS without deleting DOM nodes.
+   */
+  function hideLeftoverHomeTemplateBanner(doc, info) {
+    if (info.pageType !== 'dashboard' || !info.mainContent) return;
+    const extBannerLink = doc.getElementById('ctl00_contentPH_HyperLink1');
+    if (extBannerLink) {
+      const spanWrap = extBannerLink.closest('.NotificationSpan, .NotificationSpan_En') || extBannerLink;
+      spanWrap.classList.add('just-ux-template-link-hidden');
+    }
+  }
+
+  /**
+   * Builds dashboard hub (delegating to JustUxDashboard when available, with legacy fallback).
    */
   function enhanceDashboardHub(doc, info, settings) {
+    hideLeftoverHomeTemplateBanner(doc, info);
+    if (globalScope.JustUxDashboard && typeof globalScope.JustUxDashboard.enhanceDashboardHome === 'function') {
+      const helpers = {
+        INJECTED_ATTR,
+        ICON_PATHS,
+        createSvgIcon,
+        cleanCellText,
+        normalizeSearchText,
+        canonicalRouteKey,
+        resolvePathname,
+        getLocalizedHrefForKey,
+        pickCategoryIconKey,
+        loadPortalDataSafe,
+        mutatePortalDataSafe,
+        togglePinnedPageData
+      };
+      globalScope.JustUxDashboard.enhanceDashboardHome(doc, info, settings, helpers);
+      return;
+    }
+
     const existingHub = doc.querySelector('.just-ux-dashboard-hub');
     if (info.pageType !== 'dashboard' || !info.mainContent || !info.menuList) {
       if (existingHub) existingHub.remove();
@@ -1040,7 +1087,8 @@
    * with "Remind me later" / "تذكرني لاحقاً" persistence. Skips spans with form inputs/buttons!
    */
   function enhanceCollapsibleNotices(doc, info) {
-    if ((info.pageType !== 'dashboard' && info.pageType !== 'subpage') || !info.mainContent) return;
+    if ((info.pageType !== 'subpage') || !info.mainContent) return;
+    // Note: Home page announcements are rendered cleanly inside JustUxDashboard's compact Notices list.
 
     const L = getUxStrings(info);
     const routeKey = info.currentRouteKey || canonicalRouteKey(doc.location && doc.location.pathname);
@@ -1637,6 +1685,546 @@
   }
 
   /**
+   * Parses messy hall/lab walls of text like:
+   * "ONLINE LAB N2L-1 (السعة: 64) (الموقع: Online Labs (المباني الطبية)) NG76 (السعة: 420) (الموقع: ...)"
+   */
+  function parseExamHalls(rawText) {
+    const txt = cleanCellText(rawText);
+    if (!txt) return [];
+
+    const capRe = /\(\s*(?:السعة|capacity)\s*:\s*([^)]+)\)/gi;
+    const halls = [];
+    let cursor = 0;
+    let match;
+
+    while ((match = capRe.exec(txt)) !== null) {
+      const hallName = cleanCellText(txt.slice(cursor, match.index));
+      const capacity = cleanCellText(match[1]);
+      let afterCapIdx = capRe.lastIndex;
+      let location = '';
+
+      while (afterCapIdx < txt.length && /\s/.test(txt[afterCapIdx])) {
+        afterCapIdx += 1;
+      }
+
+      if (txt[afterCapIdx] === '(') {
+        let depth = 0;
+        let endParenIdx = -1;
+        for (let i = afterCapIdx; i < txt.length; i += 1) {
+          if (txt[i] === '(') depth += 1;
+          else if (txt[i] === ')') {
+            depth -= 1;
+            if (depth === 0) {
+              endParenIdx = i;
+              break;
+            }
+          }
+        }
+        if (endParenIdx !== -1) {
+          const innerLoc = txt.slice(afterCapIdx + 1, endParenIdx).trim();
+          location = cleanCellText(innerLoc.replace(/^(?:الموقع|location)\s*:\s*/i, ''));
+          cursor = endParenIdx + 1;
+          capRe.lastIndex = cursor;
+        } else {
+          cursor = afterCapIdx;
+        }
+      } else {
+        cursor = afterCapIdx;
+      }
+
+      if (hallName || location || capacity) {
+        halls.push({ name: hallName, capacity, location });
+      }
+    }
+
+    if (halls.length === 0) {
+      return [{ name: txt, capacity: '', location: '' }];
+    }
+    const trailing = cleanCellText(txt.slice(cursor));
+    if (trailing) {
+      halls.push({ name: trailing, capacity: '', location: '' });
+    }
+    return halls;
+  }
+
+  /**
+   * Formats JUST exam times like "1100 - 1000" or "10:00-11:00" into chronological "10:00 – 11:00".
+   */
+  function formatExamTimeRange(rawTime) {
+    const txt = cleanCellText(rawTime);
+    if (!txt) return '';
+
+    const parseTokenToMins = (tok) => {
+      const cleanTok = tok.trim();
+      const colon = cleanTok.match(/^(\d{1,2}):(\d{2})(?:\s*(am|pm|ص|م))?$/i);
+      if (colon) {
+        let hh = Number.parseInt(colon[1], 10);
+        const mm = Number.parseInt(colon[2], 10);
+        const mer = (colon[3] || '').toLowerCase();
+        if (mer === 'pm' || mer === 'م') {
+          if (hh < 12) hh += 12;
+        } else if (mer === 'am' || mer === 'ص') {
+          if (hh === 12) hh = 0;
+        }
+        return hh <= 23 && mm <= 59 ? hh * 60 + mm : null;
+      }
+      const compact = cleanTok.match(/^(\d{3,4})$/);
+      if (compact) {
+        const padded = compact[1].padStart(4, '0');
+        const hh = Number.parseInt(padded.slice(0, 2), 10);
+        const mm = Number.parseInt(padded.slice(2, 4), 10);
+        return hh <= 23 && mm <= 59 ? hh * 60 + mm : null;
+      }
+      return null;
+    };
+
+    const parts = txt
+      .replace(/\*\*/g, '-')
+      .replace(/[–—]/g, '-')
+      .split('-')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    if (parts.length === 2) {
+      const t1 = parseTokenToMins(parts[0]);
+      const t2 = parseTokenToMins(parts[1]);
+      if (t1 !== null && t2 !== null) {
+        const start = Math.min(t1, t2);
+        const end = Math.max(t1, t2);
+        const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        return `${fmt(start)} – ${fmt(end)}`;
+      }
+    }
+    return txt;
+  }
+
+  /**
+   * Parses exam row fields cleanly from Schedules/RealFinalExams.aspx (#ctl00_contentPH_gvExamSchedules).
+   */
+  function parseFinalExamScheduleRow(cells, nowMs = Date.now()) {
+    const [lineNo, courseCode, rawCourseName, examType, rawDate, rawTime, rawHalls] = cells.map(cleanCellText);
+
+    let courseName = rawCourseName;
+    let deliveryMode = 'other';
+    let deliveryLabel = '';
+    const modeMatch = rawCourseName.match(/\(([^)]*(?:محوسب|ورقي|computer|online|paper)[^)]*)\)\s*$/i);
+    if (modeMatch) {
+      const inner = cleanCellText(modeMatch[1]);
+      courseName = cleanCellText(rawCourseName.slice(0, modeMatch.index));
+      const low = inner.toLowerCase();
+      if (low.includes('محوسب') || low.includes('computer') || low.includes('online')) {
+        deliveryMode = 'cbt';
+        deliveryLabel = inner;
+      } else if (low.includes('ورقي') || low.includes('paper')) {
+        deliveryMode = 'paper';
+        deliveryLabel = inner;
+      }
+    }
+
+    let dateMs = null;
+    let dateIsoDay = null;
+    let dayIndex = null;
+    let diffDays = null;
+    const dmyMatch = rawDate.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (dmyMatch) {
+      const dd = Number.parseInt(dmyMatch[1], 10);
+      const mm = Number.parseInt(dmyMatch[2], 10);
+      const yyyy = Number.parseInt(dmyMatch[3], 10);
+      const d = new Date(yyyy, mm - 1, dd, 0, 0, 0, 0);
+      if (Number.isFinite(d.getTime())) {
+        dateMs = d.getTime();
+        dayIndex = d.getDay();
+        dateIsoDay = `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yyyy}`;
+        const nowD = new Date(nowMs);
+        const todayMidnight = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), 0, 0, 0, 0).getTime();
+        diffDays = Math.round((dateMs - todayMidnight) / (24 * 60 * 60 * 1000));
+      }
+    }
+
+    let statusTier = 'unknown';
+    if (diffDays !== null) {
+      if (diffDays === 0) statusTier = 'today';
+      else if (diffDays === 1) statusTier = 'tomorrow';
+      else if (diffDays > 1) statusTier = 'upcoming';
+      else statusTier = 'past';
+    }
+
+    return {
+      lineNo,
+      courseCode,
+      courseName: courseName || rawCourseName,
+      rawCourseName,
+      examType,
+      deliveryMode,
+      deliveryLabel,
+      rawDate,
+      dateIsoDay: dateIsoDay || rawDate,
+      dayIndex,
+      dateMs,
+      diffDays,
+      statusTier,
+      timeFormatted: formatExamTimeRange(rawTime),
+      halls: parseExamHalls(rawHalls)
+    };
+  }
+
+  /**
+   * Enhances Schedules/RealFinalExams.aspx once user selects an exam type dropdown option (#ctl00_contentPH_gvExamSchedules).
+   */
+  function enhanceRealFinalExams(doc, info) {
+    const pathname = (doc.location && doc.location.pathname ? doc.location.pathname : '').toLowerCase();
+    if (!pathname.includes('realfinalexams') || !info.mainContent) return;
+
+    info.mainContent.classList.add('just-ux-finalexam');
+
+    const gv = doc.getElementById('ctl00_contentPH_gvExamSchedules');
+    if (!gv) return;
+
+    const fieldset = gv.closest('fieldset') || info.mainContent.querySelector('fieldset') || info.mainContent;
+    if (fieldset.querySelector('#just-ux-finalexam-app')) return;
+
+    const dataRows = Array.from(gv.querySelectorAll('tr')).filter((tr) => {
+      const tds = Array.from(tr.querySelectorAll('td'));
+      return tds.length >= 6 && !tds[0].getAttribute('colspan');
+    });
+    if (dataRows.length === 0) return;
+
+    const isEn = info.language === 'en';
+    const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    const L = isEn
+      ? {
+          totalExams: (n) => `${n} Exams`,
+          cbtCount: (n) => `${n} Computerized`,
+          paperCount: (n) => `${n} Paper`,
+          upcomingCount: (n) => `${n} Upcoming`,
+          searchPh: 'Search by course, hall, or location...',
+          filterAll: 'All',
+          filterUpcoming: 'Upcoming',
+          filterCbt: 'Computerized',
+          filterPaper: 'Paper',
+          showTable: 'Table View',
+          showCards: 'Cards View',
+          hallsTitle: 'Halls & Labs',
+          capacityLabel: (c) => `Capacity: ${c}`,
+          today: 'Today',
+          tomorrow: 'Tomorrow',
+          inDays: (d) => `in ${d} days`,
+          past: 'Completed',
+          nextExamBadge: 'Next Exam',
+          emptyFilter: 'No exams match the selected filter.'
+        }
+      : {
+          totalExams: (n) => `${n} امتحانات`,
+          cbtCount: (n) => `${n} محوسب`,
+          paperCount: (n) => `${n} ورقي`,
+          upcomingCount: (n) => `${n} قادمة`,
+          searchPh: 'ابحث باسم المساق، الرمز، القاعة، أو الموقع...',
+          filterAll: 'الكل',
+          filterUpcoming: 'القادمة',
+          filterCbt: 'محوسب',
+          filterPaper: 'ورقي',
+          showTable: 'عرض الجدول',
+          showCards: 'عرض البطاقات',
+          hallsTitle: 'القاعات والمختبرات',
+          capacityLabel: (c) => `السعة: ${c}`,
+          today: 'اليوم',
+          tomorrow: 'غداً',
+          inDays: (d) => `بعد ${d} أيام`,
+          past: 'انتهى',
+          nextExamBadge: 'الامتحان القادم',
+          emptyFilter: 'لا توجد امتحانات مطابقة للبحث أو التصفية.'
+        };
+
+    const parsed = dataRows.map((tr) =>
+      parseFinalExamScheduleRow(Array.from(tr.querySelectorAll('td')).map((td) => td.textContent))
+    );
+
+    // Sort chronologically when dates parse cleanly
+    parsed.sort((a, b) => (a.dateMs ?? Infinity) - (b.dateMs ?? Infinity));
+
+    const firstUpcomingIdx = parsed.findIndex((p) => p.diffDays !== null && p.diffDays >= 0);
+    const upcomingTotal = parsed.filter((p) => p.diffDays !== null && p.diffDays >= 0).length;
+    const cbtTotal = parsed.filter((p) => p.deliveryMode === 'cbt').length;
+    const paperTotal = parsed.filter((p) => p.deliveryMode === 'paper').length;
+    const examTypeLabel = parsed[0] && parsed[0].examType ? parsed[0].examType : '';
+
+    const rawContainer = gv.closest('.just-ux-table-scroll') || gv;
+
+    const app = doc.createElement('section');
+    app.id = 'just-ux-finalexam-app';
+    app.className = 'just-ux-finalexam-app';
+    app.setAttribute(INJECTED_ATTR, 'true');
+
+    // Summary & View-Mode Bar
+    const bar = doc.createElement('div');
+    bar.className = 'just-ux-finalexam-bar';
+
+    const stats = doc.createElement('div');
+    stats.className = 'just-ux-finalexam-stats';
+
+    const addStat = (text, cls = '') => {
+      const s = doc.createElement('span');
+      s.className = `just-ux-lastreg-stat-pill${cls ? ` ${cls}` : ''}`;
+      s.textContent = text;
+      stats.appendChild(s);
+    };
+
+    if (examTypeLabel) addStat(examTypeLabel, 'is-accent');
+    addStat(L.totalExams(parsed.length));
+    if (upcomingTotal > 0) addStat(L.upcomingCount(upcomingTotal), 'is-ok');
+    if (cbtTotal > 0) addStat(L.cbtCount(cbtTotal));
+    if (paperTotal > 0) addStat(L.paperCount(paperTotal));
+
+    const viewBtn = doc.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'just-ux-lastreg-toggle-btn';
+    viewBtn.textContent = L.showTable;
+
+    bar.appendChild(stats);
+    bar.appendChild(viewBtn);
+    app.appendChild(bar);
+
+    // Filter & Search Row
+    const controls = doc.createElement('div');
+    controls.className = 'just-ux-plan-top just-ux-finalexam-controls';
+
+    const searchWrap = doc.createElement('div');
+    searchWrap.className = 'just-ux-plan-search-wrap';
+    searchWrap.appendChild(createSvgIcon(ICON_PATHS.search, 'just-ux-plan-search-icon'));
+    const searchInput = doc.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'just-ux-plan-search';
+    searchInput.placeholder = L.searchPh;
+    searchInput.setAttribute('aria-label', L.searchPh);
+    searchWrap.appendChild(searchInput);
+
+    const pillsWrap = doc.createElement('div');
+    pillsWrap.className = 'just-ux-plan-pills';
+    const filterDefs = [{ id: 'all', label: L.filterAll }];
+    if (upcomingTotal > 0 && upcomingTotal < parsed.length) {
+      filterDefs.push({ id: 'upcoming', label: L.filterUpcoming });
+    }
+    if (cbtTotal > 0) filterDefs.push({ id: 'cbt', label: L.filterCbt });
+    if (paperTotal > 0) filterDefs.push({ id: 'paper', label: L.filterPaper });
+
+    let activeFilter = 'all';
+    const pillButtons = [];
+    for (const fd of filterDefs) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = `just-ux-plan-pill${fd.id === 'all' ? ' is-active' : ''}`;
+      b.textContent = fd.label;
+      b.addEventListener('click', () => {
+        activeFilter = fd.id;
+        for (const pb of pillButtons) pb.classList.toggle('is-active', pb === b);
+        applyCardFilter();
+      });
+      pillButtons.push(b);
+      pillsWrap.appendChild(b);
+    }
+
+    controls.appendChild(searchWrap);
+    if (filterDefs.length > 1) controls.appendChild(pillsWrap);
+    app.appendChild(controls);
+
+    // Cards Grid
+    const grid = doc.createElement('div');
+    grid.className = 'just-ux-finalexam-grid';
+
+    const cardEntries = [];
+    parsed.forEach((ex, idx) => {
+      const isNextUpcoming = idx === firstUpcomingIdx;
+      const card = doc.createElement('article');
+      card.className = `just-ux-finalexam-card is-${ex.statusTier}${isNextUpcoming ? ' is-next-exam' : ''}`;
+
+      const cardTop = doc.createElement('div');
+      cardTop.className = 'just-ux-finalexam-card-top';
+
+      const idChips = doc.createElement('div');
+      idChips.className = 'just-ux-lastreg-chips';
+      if (ex.courseCode) {
+        const codeSpan = doc.createElement('span');
+        codeSpan.className = 'just-ux-lastreg-code';
+        codeSpan.textContent = ex.courseCode;
+        idChips.appendChild(codeSpan);
+      }
+      if (ex.lineNo) {
+        const lineSpan = doc.createElement('span');
+        lineSpan.className = 'just-ux-lastreg-line';
+        lineSpan.textContent = ex.lineNo;
+        idChips.appendChild(lineSpan);
+      }
+      if (ex.deliveryLabel) {
+        const modePill = doc.createElement('span');
+        modePill.className = `just-ux-finalexam-mode is-${ex.deliveryMode}`;
+        modePill.textContent = ex.deliveryLabel;
+        idChips.appendChild(modePill);
+      }
+
+      const statusWrap = doc.createElement('div');
+      statusWrap.className = 'just-ux-lastreg-chips';
+      if (isNextUpcoming) {
+        const nextBadge = doc.createElement('span');
+        nextBadge.className = 'just-ux-finalexam-next-badge';
+        nextBadge.textContent = L.nextExamBadge;
+        statusWrap.appendChild(nextBadge);
+      }
+      if (ex.statusTier !== 'unknown') {
+        const relBadge = doc.createElement('span');
+        relBadge.className = `just-ux-finalexam-status is-${ex.statusTier}`;
+        relBadge.textContent =
+          ex.statusTier === 'today'
+            ? L.today
+            : ex.statusTier === 'tomorrow'
+              ? L.tomorrow
+              : ex.statusTier === 'upcoming'
+                ? L.inDays(ex.diffDays)
+                : L.past;
+        statusWrap.appendChild(relBadge);
+      }
+
+      cardTop.appendChild(idChips);
+      cardTop.appendChild(statusWrap);
+      card.appendChild(cardTop);
+
+      const titleEl = doc.createElement('h3');
+      titleEl.className = 'just-ux-finalexam-title';
+      titleEl.textContent = ex.courseName;
+      card.appendChild(titleEl);
+
+      // Clean Date & Chronological LTR Time Strip
+      const slotStrip = doc.createElement('div');
+      slotStrip.className = 'just-ux-finalexam-slot';
+
+      const dateBox = doc.createElement('div');
+      dateBox.className = 'just-ux-finalexam-slot-item';
+      dateBox.appendChild(createSvgIcon(ICON_PATHS.schedule, 'just-ux-finalexam-slot-icon'));
+      const dayLabel =
+        ex.dayIndex !== null
+          ? `${(isEn ? DAYS_EN : DAYS_AR)[ex.dayIndex]} • ${ex.dateIsoDay}`
+          : ex.rawDate;
+      const dateTxt = doc.createElement('span');
+      dateTxt.textContent = dayLabel;
+      dateBox.appendChild(dateTxt);
+
+      const timeBox = doc.createElement('div');
+      timeBox.className = 'just-ux-finalexam-slot-item is-time';
+      timeBox.appendChild(createSvgIcon(ICON_PATHS.clock, 'just-ux-finalexam-slot-icon'));
+      const timeTxt = doc.createElement('span');
+      timeTxt.setAttribute('dir', 'ltr');
+      timeTxt.textContent = ex.timeFormatted;
+      timeBox.appendChild(timeTxt);
+
+      slotStrip.appendChild(dateBox);
+      slotStrip.appendChild(timeBox);
+      card.appendChild(slotStrip);
+
+      // Untangled Halls & Labs List
+      if (ex.halls.length > 0) {
+        const hallsWrap = doc.createElement('div');
+        hallsWrap.className = 'just-ux-finalexam-halls';
+
+        const hallsHead = doc.createElement('div');
+        hallsHead.className = 'just-ux-finalexam-halls-title';
+        hallsHead.textContent = L.hallsTitle;
+        hallsWrap.appendChild(hallsHead);
+
+        const hallsList = doc.createElement('div');
+        hallsList.className = 'just-ux-finalexam-halls-list';
+
+        for (const h of ex.halls) {
+          const chip = doc.createElement('div');
+          chip.className = 'just-ux-finalexam-hall-chip';
+
+          const hTop = doc.createElement('div');
+          hTop.className = 'just-ux-finalexam-hall-top';
+          const hName = doc.createElement('strong');
+          hName.className = 'just-ux-finalexam-hall-name';
+          hName.setAttribute('dir', 'ltr');
+          hName.textContent = h.name;
+          hTop.appendChild(hName);
+
+          if (h.capacity) {
+            const hCap = doc.createElement('span');
+            hCap.className = 'just-ux-finalexam-hall-cap';
+            hCap.textContent = L.capacityLabel(h.capacity);
+            hTop.appendChild(hCap);
+          }
+
+          chip.appendChild(hTop);
+          if (h.location) {
+            const hLoc = doc.createElement('div');
+            hLoc.className = 'just-ux-finalexam-hall-loc';
+            hLoc.textContent = h.location;
+            chip.appendChild(hLoc);
+          }
+          hallsList.appendChild(chip);
+        }
+
+        hallsWrap.appendChild(hallsList);
+        card.appendChild(hallsWrap);
+      }
+
+      const hay = normalizeSearchText(
+        [ex.lineNo, ex.courseCode, ex.rawCourseName, ex.rawDate, ex.timeFormatted, ...ex.halls.map((h) => `${h.name} ${h.location}`)].join(' ')
+      );
+      cardEntries.push({ card, ex, hay });
+      grid.appendChild(card);
+    });
+
+    const emptyNotice = doc.createElement('div');
+    emptyNotice.className = 'just-ux-plan-empty';
+    emptyNotice.textContent = L.emptyFilter;
+    emptyNotice.style.display = 'none';
+
+    app.appendChild(grid);
+    app.appendChild(emptyNotice);
+
+    const applyCardFilter = () => {
+      const q = normalizeSearchText(searchInput.value);
+      let shown = 0;
+      for (const entry of cardEntries) {
+        const matchesFilter =
+          activeFilter === 'all' ||
+          (activeFilter === 'upcoming' && entry.ex.diffDays !== null && entry.ex.diffDays >= 0) ||
+          (activeFilter === 'cbt' && entry.ex.deliveryMode === 'cbt') ||
+          (activeFilter === 'paper' && entry.ex.deliveryMode === 'paper');
+        const matchesSearch = !q || entry.hay.includes(q);
+        const visible = matchesFilter && matchesSearch;
+        entry.card.style.display = visible ? 'flex' : 'none';
+        if (visible) shown += 1;
+      }
+      emptyNotice.style.display = shown === 0 ? 'block' : 'none';
+    };
+
+    searchInput.addEventListener('input', applyCardFilter);
+
+    let isTableMode = false;
+    const syncViewMode = () => {
+      gv.classList.toggle('just-ux-finalexam-raw-hidden', !isTableMode);
+      if (rawContainer !== gv) {
+        rawContainer.classList.toggle('just-ux-finalexam-raw-hidden', !isTableMode);
+      }
+      controls.style.display = isTableMode ? 'none' : 'flex';
+      grid.style.display = isTableMode ? 'none' : 'grid';
+      if (isTableMode) emptyNotice.style.display = 'none';
+      else applyCardFilter();
+      viewBtn.textContent = isTableMode ? L.showCards : L.showTable;
+      viewBtn.classList.toggle('is-active', isTableMode);
+    };
+
+    viewBtn.addEventListener('click', () => {
+      isTableMode = !isTableMode;
+      syncViewMode();
+    });
+
+    syncViewMode();
+    rawContainer.parentNode.insertBefore(app, rawContainer);
+  }
+
+  /**
    * Adds live Search & Category/Status Filtering to Remaining Courses & Study Plan pages:
    * - Reg/TracePlan.aspx (#ctl00_contentPH_gvRequiredCoursesToCompletePlan)
    * - Reg/StudentCard.aspx (table[id$="gvOriginalPlanCourses"])
@@ -2002,6 +2590,15 @@
     }
 
     ensureSkipLink(doc, info);
+    if (
+      info.pageType === 'subpage' &&
+      !doc.documentElement.dataset.justUxSubpageIngested &&
+      globalScope.JustUxPortalData &&
+      typeof globalScope.JustUxPortalData.ingestSubpageDocument === 'function'
+    ) {
+      doc.documentElement.dataset.justUxSubpageIngested = 'true';
+      globalScope.JustUxPortalData.ingestSubpageDocument(doc).catch(() => null);
+    }
     enhanceSidebar(doc, info, settings);
     enhanceMobileDrawer(doc, info);
     enhanceDashboardHub(doc, info, settings);
@@ -2016,6 +2613,7 @@
     }
     enhancePlanProgressPages(doc, info);
     enhanceTables(doc, info, settings);
+    enhanceRealFinalExams(doc, info);
   }
 
   /**
@@ -2054,12 +2652,16 @@
       'just-ux-promoted-hidden',
       'just-ux-notice-banner',
       'just-ux-notice-minimized',
+      'just-ux-template-link-hidden',
+      'just-ux-home-native-notices-hidden',
       'just-ux-plan-hidden',
       'just-ux-plan-dim',
       'just-ux-exam-schedule',
       'just-ux-last-reg',
       'just-ux-lastreg-raw-hidden',
       'just-ux-lastreg-row-hidden',
+      'just-ux-finalexam',
+      'just-ux-finalexam-raw-hidden',
       'just-ux-popup-page',
       'just-ux-marks-fieldset',
       'just-ux-marks-raw-hidden',
@@ -2081,6 +2683,9 @@
 
   const JustUxEnhancer = {
     normalizeSearchText,
+    parseExamHalls,
+    formatExamTimeRange,
+    parseFinalExamScheduleRow,
     applyEnhancements,
     destroyEnhancements
   };
