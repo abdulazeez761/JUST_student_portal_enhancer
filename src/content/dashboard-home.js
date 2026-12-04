@@ -14,8 +14,6 @@
       dashSub: 'ملخصك الأكاديمي والمالي وجدول محاضرات اليوم',
       refreshBtn: 'تحديث',
       refreshing: 'جاري التحديث...',
-      clearDataBtn: 'مسح البيانات المحفوظة',
-      clearDone: 'تم مسح البيانات المحفوظة',
       lastUpdatedPrefix: 'آخر تحديث:',
       neverUpdated: 'جاري المزامنة...',
       notCachedYet: 'لم تُحفظ بيانات بعد',
@@ -119,8 +117,6 @@
       dashSub: 'Academic & financial standing and today\'s classes',
       refreshBtn: 'Refresh',
       refreshing: 'Refreshing...',
-      clearDataBtn: 'Clear saved data',
-      clearDone: 'Saved data cleared',
       lastUpdatedPrefix: 'Last updated:',
       neverUpdated: 'Syncing...',
       notCachedYet: 'Not synced yet',
@@ -1482,18 +1478,9 @@
       }
     });
 
-    const clearBtn = doc.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'just-ux-dash-ctrl-btn is-subtle';
-    clearBtn.appendChild(makeIcon(helpers, 'trash', 'just-ux-ctrl-icon'));
-    const clearLabel = doc.createElement('span');
-    clearLabel.textContent = L.clearDataBtn;
-    clearBtn.appendChild(clearLabel);
-
     controlsCol.appendChild(updatedLabel);
     controlsCol.appendChild(refreshBtn);
     controlsCol.appendChild(themeBtn);
-    controlsCol.appendChild(clearBtn);
 
     topBar.appendChild(titleCol);
     topBar.appendChild(controlsCol);
@@ -1678,12 +1665,6 @@
         }).catch(() => {
           paintAllDynamic(latestSnapshot, { fetching: false });
         });
-      });
-
-      clearBtn.addEventListener('click', async () => {
-        const cleared = await Data.clearSavedDashboardData(scopeId);
-        paintAllDynamic(Data.buildDashboardSnapshot(cleared), { fetching: false });
-        updatedLabel.textContent = L.clearDone;
       });
     }
 

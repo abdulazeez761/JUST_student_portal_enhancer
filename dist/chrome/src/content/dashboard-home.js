@@ -14,18 +14,14 @@
       dashSub: 'ملخصك الأكاديمي والمالي وجدول محاضرات اليوم',
       refreshBtn: 'تحديث',
       refreshing: 'جاري التحديث...',
-      clearDataBtn: 'مسح البيانات المحفوظة',
-      clearDone: 'تم مسح البيانات المحفوظة',
       lastUpdatedPrefix: 'آخر تحديث:',
       neverUpdated: 'جاري المزامنة...',
       notCachedYet: 'لم تُحفظ بيانات بعد',
       pausedStatusShort: 'التحديث التلقائي متوقف مؤقتاً',
       toggleThemeDark: 'الوضع الداكن',
       toggleThemeLight: 'الوضع الفاتح',
-      pausedTspd:
-        'تم إيقاف التحديث بالخلفية مؤقتاً بسبب حماية البوابة (TSPD) — افتح أي صفحة مرة واحدة وسيتحدث الملخص تلقائياً:',
-      pausedLogin:
-        'انتهت جلسة البوابة — يرجى إعادة تسجيل الدخول لتحديث البيانات.',
+      pausedTspd: 'تم إيقاف التحديث بالخلفية مؤقتاً بسبب حماية البوابة (TSPD) — افتح أي صفحة مرة واحدة وسيتحدث الملخص تلقائياً:',
+      pausedLogin: 'انتهت جلسة البوابة — يرجى إعادة تسجيل الدخول لتحديث البيانات.',
       couldNotRefresh: 'تعذر التحديث الآن — يتم عرض آخر بيانات محفوظة.',
       openToRefresh: 'افتح الصفحة للتحديث',
       quickOpenLastReg: 'آخر المواد المسجلة',
@@ -57,8 +53,7 @@
       todayDoneBadge: 'انتهت',
       todayAsyncLabel: 'مساقات غير متزامنة:',
       inMinutes: (m) => (m <= 1 ? 'خلال دقيقة' : `بعد ${m} دقيقة`),
-      inHoursMinutes: (h, m) =>
-        m > 0 ? `بعد ${h} س و${m} د` : `بعد ${h} ساعة`,
+      inHoursMinutes: (h, m) => (m > 0 ? `بعد ${h} س و${m} د` : `بعد ${h} ساعة`),
 
       upcomingTitle: 'القادم والمواعيد',
       regCountdownTitle: 'موعد التسجيل',
@@ -71,8 +66,7 @@
       examsFinalBadge: 'نهائي',
       examsEmpty: 'لا توجد امتحانات مجدولة حالياً',
       examsFinalLink: 'جدول الامتحانات النهائية (استعلام يدوي)',
-      noCalendarNote:
-        'يعرض هذا القسم المواعيد الفعلية المتوفرة في البوابة فقط.',
+      noCalendarNote: 'يعرض هذا القسم المواعيد الفعلية المتوفرة في البوابة فقط.',
 
       requestsTitle: 'حالة الطلبات',
       requestsEmpty: 'لا توجد طلبات قيد المتابعة حالياً',
@@ -88,8 +82,7 @@
       messagesNewBadge: 'جديد منذ آخر زيارة',
       messagesTotal: (n) => `${n} رسالة متوفرة`,
       messagesEmpty: 'لا توجد رسائل إرشادية حالياً',
-      messagesHonestNote:
-        'ملاحظة: البوابة لا توفر عداد قراءة رسمي؛ يعتمد الوسم على تغيّر الرسائل محلياً.',
+      messagesHonestNote: 'ملاحظة: البوابة لا توفر عداد قراءة رسمي؛ يعتمد الوسم على تغيّر الرسائل محلياً.',
       latestGradeTitle: 'آخر علامة مرصودة',
       latestGradeNone: 'لا توجد علامات مرصودة للفصل الحالي بعد',
       latestGradeViewAll: 'عرض النتائج',
@@ -100,8 +93,7 @@
       noticeInfo: 'إعلان',
 
       quickTitle: 'الوصول السريع والمفضلة',
-      quickSub:
-        'الخدمات المثبتة تظهر أولاً، متبوعة بالاختصارات الأساسية بدون تكرار',
+      quickSub: 'الخدمات المثبتة تظهر أولاً، متبوعة بالاختصارات الأساسية بدون تكرار',
       quickPinnedBadge: 'مثبتة',
       quickUnpinAria: 'إزالة من المفضلة',
 
@@ -109,8 +101,7 @@
       planRemainingLink: 'المساقات المتبقية',
       planFullLink: 'الخطة الأكاديمية',
       planRemainingCount: (n) => `${n} مساق متبقي  `,
-      planElectiveNote: (n) =>
-        `تتضمن ${n} مجموعة اختيارية (تعرض مساقات الاختيار المرشحة وليس الساعات المتبقية مباشرة)`,
+      planElectiveNote: (n) => `تتضمن ${n} مجموعة اختيارية (تعرض مساقات الاختيار المرشحة وليس الساعات المتبقية مباشرة)`,
       planEmpty: 'لم يتم تحميل تفاصيل الخطة بعد',
 
       helpTitle: 'مساعدة ودعم الطالب',
@@ -119,33 +110,21 @@
       helpRegPass: 'كلمة سر التسجيل',
       helpEmail: 'البريد الجامعي والأدلة',
 
-      days: [
-        'الأحد',
-        'الاثنين',
-        'الثلاثاء',
-        'الأربعاء',
-        'الخميس',
-        'الجمعة',
-        'السبت',
-      ],
+      days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
     },
     en: {
       dashTitle: 'Student Dashboard',
-      dashSub: "Academic & financial standing and today's classes",
+      dashSub: 'Academic & financial standing and today\'s classes',
       refreshBtn: 'Refresh',
       refreshing: 'Refreshing...',
-      clearDataBtn: 'Clear saved data',
-      clearDone: 'Saved data cleared',
       lastUpdatedPrefix: 'Last updated:',
       neverUpdated: 'Syncing...',
       notCachedYet: 'Not synced yet',
       pausedStatusShort: 'Auto-refresh paused',
       toggleThemeDark: 'Dark mode',
       toggleThemeLight: 'Light mode',
-      pausedTspd:
-        'Background fetch paused by portal bot defense (/TSPD/) — open any page once to populate it automatically:',
-      pausedLogin:
-        'Portal session expired — please sign in again to refresh live data.',
+      pausedTspd: 'Background fetch paused by portal bot defense (/TSPD/) — open any page once to populate it automatically:',
+      pausedLogin: 'Portal session expired — please sign in again to refresh live data.',
       couldNotRefresh: 'Could not refresh right now — showing saved data.',
       openToRefresh: 'Open page to refresh',
       quickOpenLastReg: 'Registered Courses',
@@ -168,7 +147,7 @@
       kpiCleared: 'No outstanding dues',
       kpiDeferment: 'Fee deferment active',
 
-      todayTitle: "Today's Classes",
+      todayTitle: 'Today\'s Classes',
       todayFullSchedule: 'Full Schedule',
       todayEmpty: 'No classes scheduled today',
       todayEmptySub: 'You have no timed lectures today.',
@@ -206,8 +185,7 @@
       messagesNewBadge: 'New since last visit',
       messagesTotal: (n) => `${n} message(s)`,
       messagesEmpty: 'No guidance messages',
-      messagesHonestNote:
-        'Portal provides no unread count; indicator tracks changes locally.',
+      messagesHonestNote: 'Portal provides no unread count; indicator tracks changes locally.',
       latestGradeTitle: 'Latest Grade Posted',
       latestGradeNone: 'No current-semester grades posted yet',
       latestGradeViewAll: 'View results',
@@ -218,8 +196,7 @@
       noticeInfo: 'Notice',
 
       quickTitle: 'Quick Access & Favorites',
-      quickSub:
-        'Pinned services appear first, followed by core shortcuts without duplicates',
+      quickSub: 'Pinned services appear first, followed by core shortcuts without duplicates',
       quickPinnedBadge: 'Pinned',
       quickUnpinAria: 'Unpin favorite',
 
@@ -227,8 +204,7 @@
       planRemainingLink: 'Remaining Courses',
       planFullLink: 'Academic Plan',
       planRemainingCount: (n) => `${n} remaining entries in plan trace`,
-      planElectiveNote: (n) =>
-        `Includes ${n} elective pool(s) listing candidate options, not exact remaining hours`,
+      planElectiveNote: (n) => `Includes ${n} elective pool(s) listing candidate options, not exact remaining hours`,
       planEmpty: 'Study plan breakdown not loaded yet',
 
       helpTitle: 'Student Help & Support',
@@ -237,16 +213,8 @@
       helpRegPass: 'Registration Password',
       helpEmail: 'Student Email & Guides',
 
-      days: [
-        'Sunday',
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-      ],
-    },
+      days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    }
   };
 
   function getCopy(info) {
@@ -258,11 +226,9 @@
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
     if (diffSec < 60) return lang === 'en' ? 'just now' : 'الآن';
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60)
-      return lang === 'en' ? `${diffMin}m ago` : `منذ ${diffMin} د`;
+    if (diffMin < 60) return lang === 'en' ? `${diffMin}m ago` : `منذ ${diffMin} د`;
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24)
-      return lang === 'en' ? `${diffHr}h ago` : `منذ ${diffHr} س`;
+    if (diffHr < 24) return lang === 'en' ? `${diffHr}h ago` : `منذ ${diffHr} س`;
     const diffDays = Math.floor(diffHr / 24);
     return lang === 'en' ? `${diffDays}d ago` : `منذ ${diffDays} يوم`;
   }
@@ -284,12 +250,7 @@
   }
 
   function makeIcon(helpers, key, cls) {
-    if (
-      helpers &&
-      typeof helpers.createSvgIcon === 'function' &&
-      helpers.ICON_PATHS &&
-      helpers.ICON_PATHS[key]
-    ) {
+    if (helpers && typeof helpers.createSvgIcon === 'function' && helpers.ICON_PATHS && helpers.ICON_PATHS[key]) {
       return helpers.createSvgIcon(helpers.ICON_PATHS[key], cls);
     }
     const span = document.createElement('span');
@@ -326,15 +287,10 @@
   function renderNoticesCard(doc, info, helpers, container) {
     const L = getCopy(info);
     const P = globalScope.JustUxPortalParsers;
-    const notices =
-      P && typeof P.parseHomeNotices === 'function'
-        ? P.parseHomeNotices(doc)
-        : [];
+    const notices = P && typeof P.parseHomeNotices === 'function' ? P.parseHomeNotices(doc) : [];
 
     // Hide oversized native table#table1 gap on Default.aspx cleanly via reversible CSS class
-    const nativeTable = info.mainContent
-      ? info.mainContent.querySelector('table#table1')
-      : null;
+    const nativeTable = info.mainContent ? info.mainContent.querySelector('table#table1') : null;
     if (nativeTable) {
       nativeTable.classList.add('just-ux-home-native-notices-hidden');
     }
@@ -369,18 +325,8 @@
 
       const badge = doc.createElement('span');
       badge.className = `just-ux-dash-notice-badge is-${notice.category}`;
-      badge.appendChild(
-        makeIcon(
-          helpers,
-          notice.category === 'urgent' ? 'alert' : 'info',
-          'just-ux-badge-icon',
-        ),
-      );
-      badge.appendChild(
-        doc.createTextNode(
-          notice.category === 'urgent' ? L.noticeUrgent : L.noticeInfo,
-        ),
-      );
+      badge.appendChild(makeIcon(helpers, notice.category === 'urgent' ? 'alert' : 'info', 'just-ux-badge-icon'));
+      badge.appendChild(doc.createTextNode(notice.category === 'urgent' ? L.noticeUrgent : L.noticeInfo));
       topRow.appendChild(badge);
 
       if (notice.date) {
@@ -432,59 +378,17 @@
     container.style.display = 'block';
 
     const candidateMatchers = [
-      {
-        match: 'sturegistration',
-        icon: 'registration',
-        hintAr: 'السحب والإضافة',
-        hintEn: 'Add & Drop Courses',
-      },
-      {
-        match: 'reg/marks',
-        icon: 'grades',
-        hintAr: 'العلامات والمعدل',
-        hintEn: 'Grades & GPA',
-      },
-      {
-        match: 'reg/lastregisterdcourses',
-        icon: 'schedule',
-        hintAr: 'جدول المحاضرات',
-        hintEn: 'Class Timetable',
-      },
-      {
-        match: 'reg/academicplan',
-        icon: 'book',
-        hintAr: 'متطلبات التخرج',
-        hintEn: 'Degree Plan',
-      },
-      {
-        match: 'finance/creditdeposit',
-        icon: 'finance',
-        hintAr: 'الرصيد والذمم',
-        hintEn: 'Balance & Dues',
-      },
-      {
-        match: 'orderdocuments',
-        icon: 'documents',
-        hintAr: 'كشوفات ووثائق',
-        hintEn: 'Official Documents',
-      },
-      {
-        match: 'info/studentinfo',
-        icon: 'user',
-        hintAr: 'الملف الأكاديمي',
-        hintEn: 'Academic Profile',
-      },
-      {
-        match: 'onlineexamschedule',
-        icon: 'exams',
-        hintAr: 'مواعيد الاختبارات',
-        hintEn: 'Online Exam Times',
-      },
+      { match: 'sturegistration', icon: 'registration', hintAr: 'السحب والإضافة', hintEn: 'Add & Drop Courses' },
+      { match: 'reg/marks', icon: 'grades', hintAr: 'العلامات والمعدل', hintEn: 'Grades & GPA' },
+      { match: 'reg/lastregisterdcourses', icon: 'schedule', hintAr: 'جدول المحاضرات', hintEn: 'Class Timetable' },
+      { match: 'reg/academicplan', icon: 'book', hintAr: 'متطلبات التخرج', hintEn: 'Degree Plan' },
+      { match: 'finance/creditdeposit', icon: 'finance', hintAr: 'الرصيد والذمم', hintEn: 'Balance & Dues' },
+      { match: 'orderdocuments', icon: 'documents', hintAr: 'كشوفات ووثائق', hintEn: 'Official Documents' },
+      { match: 'info/studentinfo', icon: 'user', hintAr: 'الملف الأكاديمي', hintEn: 'Academic Profile' },
+      { match: 'onlineexamschedule', icon: 'exams', hintAr: 'مواعيد الاختبارات', hintEn: 'Online Exam Times' }
     ];
 
-    const allMenuLinks = Array.from(
-      info.menuList.querySelectorAll('a[href]'),
-    ).filter((a) => {
+    const allMenuLinks = Array.from(info.menuList.querySelectorAll('a[href]')).filter((a) => {
       const li = a.closest('li');
       return li && li.dataset.justUxHiddenOriginal !== 'true';
     });
@@ -506,10 +410,7 @@
       headerRow.appendChild(titleWrap);
       container.appendChild(headerRow);
 
-      const pinned =
-        portalData && Array.isArray(portalData.pinnedPages)
-          ? portalData.pinnedPages
-          : [];
+      const pinned = (portalData && Array.isArray(portalData.pinnedPages) ? portalData.pinnedPages : []);
       const seenKeys = new Set();
       const cards = [];
 
@@ -519,36 +420,22 @@
         if (!key || seenKeys.has(key)) continue;
         seenKeys.add(key);
 
-        const href = helpers.getLocalizedHrefForKey(
-          info.menuList,
-          p.key,
-          p.href,
-          doc.location,
-        );
+        const href = helpers.getLocalizedHrefForKey(info.menuList, p.key, p.href, doc.location);
         const matchMenuLink = allMenuLinks.find((a) => {
-          const pk = helpers.canonicalRouteKey(
-            helpers.resolvePathname(a.getAttribute('href'), doc.location),
-          );
+          const pk = helpers.canonicalRouteKey(helpers.resolvePathname(a.getAttribute('href'), doc.location));
           return pk === p.key;
         });
-        const iconKey = matchMenuLink
-          ? helpers.pickCategoryIconKey(
-              matchMenuLink,
-              matchMenuLink.closest('li'),
-            )
-          : 'star';
+        const iconKey = matchMenuLink ? helpers.pickCategoryIconKey(matchMenuLink, matchMenuLink.closest('li')) : 'star';
 
         cards.push({
           key: p.key,
           href: href || p.href || '#',
-          target: matchMenuLink
-            ? matchMenuLink.getAttribute('target') || ''
-            : '',
+          target: matchMenuLink ? (matchMenuLink.getAttribute('target') || '') : '',
           label: p.label,
           hint: L.quickPinnedBadge,
           icon: iconKey,
           isPinned: true,
-          rawItem: p,
+          rawItem: p
         });
       }
 
@@ -562,17 +449,15 @@
 
         const href = found.getAttribute('href') || '';
         const routePath = helpers.resolvePathname(href, doc.location);
-        const routeKey =
-          helpers.canonicalRouteKey(routePath) || href.toLowerCase();
+        const routeKey = helpers.canonicalRouteKey(routePath) || href.toLowerCase();
         if (seenKeys.has(routeKey)) continue;
         seenKeys.add(routeKey);
 
-        const label =
-          Array.from(found.childNodes)
-            .filter((n) => n.nodeType === Node.TEXT_NODE)
-            .map((n) => n.textContent)
-            .join(' ')
-            .trim() || helpers.cleanCellText(found.textContent);
+        const label = Array.from(found.childNodes)
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => n.textContent)
+          .join(' ')
+          .trim() || helpers.cleanCellText(found.textContent);
 
         cards.push({
           key: routeKey,
@@ -581,7 +466,7 @@
           label,
           hint: info.language === 'en' ? candidate.hintEn : candidate.hintAr,
           icon: candidate.icon,
-          isPinned: false,
+          isPinned: false
         });
       }
 
@@ -622,20 +507,13 @@
           const unpinBtn = doc.createElement('button');
           unpinBtn.type = 'button';
           unpinBtn.className = 'just-ux-quick-unpin';
-          unpinBtn.setAttribute(
-            'aria-label',
-            `${L.quickUnpinAria}: ${item.label}`,
-          );
+          unpinBtn.setAttribute('aria-label', `${L.quickUnpinAria}: ${item.label}`);
           unpinBtn.title = L.quickUnpinAria;
-          unpinBtn.appendChild(
-            makeIcon(helpers, 'star', 'just-ux-quick-star-svg'),
-          );
+          unpinBtn.appendChild(makeIcon(helpers, 'star', 'just-ux-quick-star-svg'));
           unpinBtn.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            helpers.mutatePortalDataSafe(doc, (curr) =>
-              helpers.togglePinnedPageData(curr, item.rawItem),
-            );
+            helpers.mutatePortalDataSafe(doc, (curr) => helpers.togglePinnedPageData(curr, item.rawItem));
           });
           card.appendChild(unpinBtn);
         }
@@ -667,29 +545,18 @@
 
     const findMenuHref = (needle) => {
       if (!info.menuList) return '';
-      const a = Array.from(info.menuList.querySelectorAll('a[href]')).find(
-        (el) =>
-          (el.getAttribute('href') || '')
-            .toLowerCase()
-            .includes(needle.toLowerCase()),
+      const a = Array.from(info.menuList.querySelectorAll('a[href]')).find((el) =>
+        (el.getAttribute('href') || '').toLowerCase().includes(needle.toLowerCase())
       );
       return a ? a.getAttribute('href') : '';
     };
 
-    const complaintsHref =
-      findMenuHref('complaintsandsuggestions') ||
-      'https://services.just.edu.jo/complaintsandsuggestions';
-    const adPassHref =
-      findMenuHref('changeadpass') || 'Passwords/ChangeADpass.aspx';
-    const regPassHref =
-      findMenuHref('changepass.aspx') || 'Passwords/changePass.aspx';
+    const complaintsHref = findMenuHref('complaintsandsuggestions') || 'https://services.just.edu.jo/complaintsandsuggestions';
+    const adPassHref = findMenuHref('changeadpass') || 'Passwords/ChangeADpass.aspx';
+    const regPassHref = findMenuHref('changepass.aspx') || 'Passwords/changePass.aspx';
     const emailHref = findMenuHref('stuemail.aspx') || 'Info/StuEmail.aspx';
 
-    links.push({
-      label: L.helpComplaints,
-      href: complaintsHref,
-      external: true,
-    });
+    links.push({ label: L.helpComplaints, href: complaintsHref, external: true });
     links.push({ label: L.helpAdPass, href: adPassHref, external: false });
     links.push({ label: L.helpRegPass, href: regPassHref, external: false });
     links.push({ label: L.helpEmail, href: emailHref, external: false });
@@ -725,26 +592,12 @@
 
   /* ======================== WIDGET POPULATION HELPERS ======================== */
 
-  function renderKpiStrip(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    kpiWrap,
-  ) {
+  function renderKpiStrip(doc, info, helpers, snapshot, fetchingState, kpiWrap) {
     const L = getCopy(info);
     const isEn = info.language === 'en';
     kpiWrap.replaceChildren();
 
-    const makeKpiCard = ({
-      id,
-      label,
-      valueText,
-      subNodes,
-      statusClass = '',
-      href = '',
-    }) => {
+    const makeKpiCard = ({ id, label, valueText, subNodes, statusClass = '', href = '' }) => {
       const card = doc.createElement('article');
       card.className = `just-ux-kpi-card${statusClass ? ` ${statusClass}` : ''}`;
       card.setAttribute('data-kpi-id', id);
@@ -770,11 +623,7 @@
         sub.className = 'just-ux-kpi-sub';
         for (const node of subNodes) sub.appendChild(node);
         card.appendChild(sub);
-      } else if (
-        (!valueText || valueText === '—') &&
-        !fetchingState.fetching &&
-        href
-      ) {
+      } else if ((!valueText || valueText === '—') && !fetchingState.fetching && href) {
         const sub = doc.createElement('div');
         sub.className = 'just-ux-kpi-sub';
         const hintLink = doc.createElement('a');
@@ -801,18 +650,8 @@
     try {
       const gpa = snapshot.gpa;
       const marks = snapshot.marks;
-      const cumVal =
-        gpa && gpa.cumGpa !== null
-          ? gpa.cumGpa
-          : marks && marks.latestCumGpa !== null
-            ? marks.latestCumGpa
-            : null;
-      const semVal =
-        gpa && gpa.semGpa !== null
-          ? gpa.semGpa
-          : marks && marks.latestSemGpa !== null
-            ? marks.latestSemGpa
-            : null;
+      const cumVal = (gpa && gpa.cumGpa !== null) ? gpa.cumGpa : (marks && marks.latestCumGpa !== null ? marks.latestCumGpa : null);
+      const semVal = (gpa && gpa.semGpa !== null) ? gpa.semGpa : (marks && marks.latestSemGpa !== null ? marks.latestSemGpa : null);
       const subNodes = [];
 
       if (cumVal !== null || semVal !== null || !fetchingState.fetching) {
@@ -824,16 +663,9 @@
         if (marks && marks.semDelta !== null) {
           const delta = marks.semDelta;
           const trend = doc.createElement('span');
-          const dirCls =
-            delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat';
+          const dirCls = delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat';
           trend.className = `just-ux-trend-pill ${dirCls}`;
-          trend.appendChild(
-            makeIcon(
-              helpers,
-              delta < 0 ? 'trendDown' : 'trendUp',
-              'just-ux-trend-icon',
-            ),
-          );
+          trend.appendChild(makeIcon(helpers, delta < 0 ? 'trendDown' : 'trendUp', 'just-ux-trend-icon'));
           const sign = delta > 0 ? '+' : '';
           trend.appendChild(doc.createTextNode(`${sign}${delta.toFixed(2)}`));
           subNodes.push(trend);
@@ -850,26 +682,13 @@
         makeKpiCard({
           id: 'gpa',
           label: L.kpiGpaTitle,
-          valueText:
-            cumVal !== null
-              ? `${cumVal.toFixed(2)} / 4.20`
-              : fetchingState.fetching && !gpa && !marks
-                ? null
-                : '—',
+          valueText: cumVal !== null ? `${cumVal.toFixed(2)} / 4.20` : (fetchingState.fetching && !gpa && !marks ? null : '—'),
           subNodes,
-          href: 'SemResult/CurrentSemesterResult.aspx',
-        }),
+          href: 'SemResult/CurrentSemesterResult.aspx'
+        })
       );
     } catch (_err) {
-      kpiWrap.appendChild(
-        makeKpiCard({
-          id: 'gpa',
-          label: L.kpiGpaTitle,
-          valueText: '—',
-          subNodes: [],
-          href: 'SemResult/CurrentSemesterResult.aspx',
-        }),
-      );
+      kpiWrap.appendChild(makeKpiCard({ id: 'gpa', label: L.kpiGpaTitle, valueText: '—', subNodes: [], href: 'SemResult/CurrentSemesterResult.aspx' }));
     }
 
     // 2. Completed Credit Hours / Total Plan Hours + Progress bar
@@ -883,10 +702,7 @@
 
       if (completed !== null && totalPlan) {
         valText = `${completed} / ${totalPlan}`;
-        const pct = Math.max(
-          0,
-          Math.min(100, Math.round((completed / totalPlan) * 100)),
-        );
+        const pct = Math.max(0, Math.min(100, Math.round((completed / totalPlan) * 100)));
         const barOuter = doc.createElement('div');
         barOuter.className = 'just-ux-kpi-progress';
         barOuter.setAttribute('role', 'progressbar');
@@ -899,10 +715,7 @@
         barOuter.appendChild(barFill);
         subNodes.push(barOuter);
 
-        const remHours = Math.max(
-          0,
-          Math.round((totalPlan - completed) * 100) / 100,
-        );
+        const remHours = Math.max(0, Math.round((totalPlan - completed) * 100) / 100);
         const infoRow = doc.createElement('span');
         infoRow.className = 'just-ux-kpi-muted';
         infoRow.textContent = `${pct}% • ${L.kpiCreditsRemaining(remHours)}`;
@@ -926,19 +739,11 @@
           label: L.kpiCreditsTitle,
           valueText: valText,
           subNodes,
-          href: 'Reg/marks.aspx',
-        }),
+          href: 'Reg/marks.aspx'
+        })
       );
     } catch (_err) {
-      kpiWrap.appendChild(
-        makeKpiCard({
-          id: 'credits',
-          label: L.kpiCreditsTitle,
-          valueText: '—',
-          subNodes: [],
-          href: 'Reg/marks.aspx',
-        }),
-      );
+      kpiWrap.appendChild(makeKpiCard({ id: 'credits', label: L.kpiCreditsTitle, valueText: '—', subNodes: [], href: 'Reg/marks.aspx' }));
     }
 
     // 3. Registered Hours This Semester
@@ -968,19 +773,11 @@
           label: L.kpiRegTitle,
           valueText: valText,
           subNodes,
-          href: 'Reg/lastregisterdcourses.aspx',
-        }),
+          href: 'Reg/lastregisterdcourses.aspx'
+        })
       );
     } catch (_err) {
-      kpiWrap.appendChild(
-        makeKpiCard({
-          id: 'registered',
-          label: L.kpiRegTitle,
-          valueText: '—',
-          subNodes: [],
-          href: 'Reg/lastregisterdcourses.aspx',
-        }),
-      );
+      kpiWrap.appendChild(makeKpiCard({ id: 'registered', label: L.kpiRegTitle, valueText: '—', subNodes: [], href: 'Reg/lastregisterdcourses.aspx' }));
     }
 
     // 4. Financial Status (Balance, Outstanding Dues, Green/Red semantic + icon/text)
@@ -999,12 +796,8 @@
 
         const statusBadge = doc.createElement('span');
         statusBadge.className = `just-ux-finance-pill ${dues > 0 ? 'is-danger' : 'is-ok'}`;
-        statusBadge.appendChild(
-          makeIcon(helpers, dues > 0 ? 'alert' : 'check', 'just-ux-badge-icon'),
-        );
-        statusBadge.appendChild(
-          doc.createTextNode(dues > 0 ? L.kpiDuesLabel : L.kpiCleared),
-        );
+        statusBadge.appendChild(makeIcon(helpers, dues > 0 ? 'alert' : 'check', 'just-ux-badge-icon'));
+        statusBadge.appendChild(doc.createTextNode(dues > 0 ? L.kpiDuesLabel : L.kpiCleared));
         subNodes.push(statusBadge);
 
         if (dues > 0) {
@@ -1031,19 +824,11 @@
           valueText: valText,
           subNodes,
           statusClass: statusCls,
-          href: 'Finance/CreditDeposit.aspx',
-        }),
+          href: 'Finance/CreditDeposit.aspx'
+        })
       );
     } catch (_err) {
-      kpiWrap.appendChild(
-        makeKpiCard({
-          id: 'finance',
-          label: L.kpiFinanceTitle,
-          valueText: '—',
-          subNodes: [],
-          href: 'Finance/CreditDeposit.aspx',
-        }),
-      );
+      kpiWrap.appendChild(makeKpiCard({ id: 'finance', label: L.kpiFinanceTitle, valueText: '—', subNodes: [], href: 'Finance/CreditDeposit.aspx' }));
     }
   }
 
@@ -1055,14 +840,7 @@
     return L.inHoursMinutes(hrs, rem);
   }
 
-  function renderTodayClassesCard(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    container,
-  ) {
+  function renderTodayClassesCard(doc, info, helpers, snapshot, fetchingState, container) {
     const L = getCopy(info);
     container.replaceChildren();
 
@@ -1105,9 +883,7 @@
       .sort((a, b) => a.startMinutes - b.startMinutes);
 
     let nextIndex = todaySessions.findIndex((s) => s.startMinutes > nowMinutes);
-    const activeIndex = todaySessions.findIndex(
-      (s) => nowMinutes >= s.startMinutes && nowMinutes < s.endMinutes,
-    );
+    const activeIndex = todaySessions.findIndex((s) => nowMinutes >= s.startMinutes && nowMinutes < s.endMinutes);
     if (activeIndex !== -1) nextIndex = -1; // Highlight ongoing class prominently instead if one is currently live
 
     if (todaySessions.length === 0) {
@@ -1125,9 +901,8 @@
       list.className = 'just-ux-class-list';
 
       todaySessions.forEach((cls, idx) => {
-        const isNow =
-          nowMinutes >= cls.startMinutes && nowMinutes < cls.endMinutes;
-        const isNext = idx === nextIndex || activeIndex === idx;
+        const isNow = nowMinutes >= cls.startMinutes && nowMinutes < cls.endMinutes;
+        const isNext = idx === nextIndex || (activeIndex === idx);
         const isPast = nowMinutes >= cls.endMinutes;
 
         const row = doc.createElement('article');
@@ -1169,13 +944,7 @@
 
         const metaLine = doc.createElement('div');
         metaLine.className = 'just-ux-class-meta';
-        const parts = [
-          cls.code
-            ? `${cls.code}${cls.section ? ` (${cls.section})` : ''}`
-            : '',
-          cls.room,
-          cls.instructor,
-        ].filter(Boolean);
+        const parts = [cls.code ? `${cls.code}${cls.section ? ` (${cls.section})` : ''}` : '', cls.room, cls.instructor].filter(Boolean);
         const textSpan = doc.createElement('span');
         textSpan.textContent = parts.join(' • ');
         metaLine.appendChild(textSpan);
@@ -1183,9 +952,7 @@
         if (cls.delivery) {
           const delNorm = cls.delivery.toLowerCase();
           const delTier =
-            delNorm.includes('إلكتروني') ||
-            delNorm.includes('عن بعد') ||
-            delNorm.includes('online')
+            delNorm.includes('إلكتروني') || delNorm.includes('عن بعد') || delNorm.includes('online')
               ? 'is-online'
               : delNorm.includes('مدمج') || delNorm.includes('blended')
                 ? 'is-blended'
@@ -1206,8 +973,7 @@
       container.appendChild(list);
     }
 
-    const asyncList =
-      reg && Array.isArray(reg.asyncCourses) ? reg.asyncCourses : [];
+    const asyncList = reg && Array.isArray(reg.asyncCourses) ? reg.asyncCourses : [];
     if (asyncList.length > 0) {
       const asyncBox = doc.createElement('div');
       asyncBox.className = 'just-ux-async-note';
@@ -1216,14 +982,7 @@
     }
   }
 
-  function renderUpcomingCard(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    container,
-  ) {
+  function renderUpcomingCard(doc, info, helpers, snapshot, fetchingState, container) {
     const L = getCopy(info);
     const P = globalScope.JustUxPortalParsers;
     container.replaceChildren();
@@ -1239,10 +998,7 @@
 
     // 1. Live Registration Appointment Countdown from #ctl00_lblStudentLevelAndRegDate
     const regEl = doc.getElementById('ctl00_lblStudentLevelAndRegDate');
-    const regInfo =
-      P && regEl
-        ? P.parseRegistrationAppointment(regEl.textContent, Date.now())
-        : null;
+    const regInfo = P && regEl ? P.parseRegistrationAppointment(regEl.textContent, Date.now()) : null;
     if (regInfo && regInfo.ok) {
       const regCard = doc.createElement('div');
       regCard.className = 'just-ux-upcoming-reg';
@@ -1257,12 +1013,7 @@
       const countdownPill = doc.createElement('span');
       countdownPill.className = `just-ux-countdown-pill is-${regInfo.state}`;
       if (regInfo.state === 'upcoming' && regInfo.timestampMs) {
-        countdownPill.textContent = L.regUpcoming(
-          formatDurationCountdown(
-            regInfo.timestampMs - Date.now(),
-            info.language,
-          ),
-        );
+        countdownPill.textContent = L.regUpcoming(formatDurationCountdown(regInfo.timestampMs - Date.now(), info.language));
       } else if (regInfo.state === 'now') {
         countdownPill.textContent = L.regNow;
       } else {
@@ -1306,18 +1057,14 @@
         nm.textContent = ex.courseName || ex.courseCode;
         const badge = doc.createElement('span');
         badge.className = 'just-ux-exam-mini-badge';
-        badge.textContent =
-          ex.examType ||
-          (ex.kind === 'online' ? L.examsOnlineBadge : L.examsFinalBadge);
+        badge.textContent = ex.examType || (ex.kind === 'online' ? L.examsOnlineBadge : L.examsFinalBadge);
         left.appendChild(nm);
         left.appendChild(badge);
 
         const right = doc.createElement('div');
         right.className = 'just-ux-exam-mini-meta';
         right.setAttribute('dir', 'ltr');
-        right.textContent = [ex.date, ex.time, ex.location]
-          .filter(Boolean)
-          .join(' • ');
+        right.textContent = [ex.date, ex.time, ex.location].filter(Boolean).join(' • ');
 
         li.appendChild(left);
         li.appendChild(right);
@@ -1336,14 +1083,7 @@
     container.appendChild(footRow);
   }
 
-  function renderRequestsCard(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    container,
-  ) {
+  function renderRequestsCard(doc, info, helpers, snapshot, fetchingState, container) {
     const L = getCopy(info);
     const isEn = info.language === 'en';
     container.replaceChildren();
@@ -1388,9 +1128,7 @@
 
         const st = doc.createElement('span');
         st.className = `just-ux-req-status is-${item.tier || 'pending'}`;
-        st.textContent =
-          item.status ||
-          (item.tier === 'approved' ? L.reqStatusApproved : L.reqStatusPending);
+        st.textContent = item.status || (item.tier === 'approved' ? L.reqStatusApproved : L.reqStatusPending);
 
         link.appendChild(txtWrap);
         link.appendChild(st);
@@ -1415,16 +1153,7 @@
     container.appendChild(linksRow);
   }
 
-  function renderMessagesCard(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    scopeId,
-    container,
-    onMarkSeen,
-  ) {
+  function renderMessagesCard(doc, info, helpers, snapshot, fetchingState, scopeId, container, onMarkSeen) {
     const L = getCopy(info);
     container.replaceChildren();
 
@@ -1510,10 +1239,9 @@
     gradeLbl.textContent = L.latestGradeTitle;
     const gradeLink = doc.createElement('a');
     gradeLink.className = 'just-ux-dash-inline-link';
-    gradeLink.href =
-      gpaData && gpaData.releasedGrades && gpaData.releasedGrades.length > 0
-        ? 'SemResult/CurrentSemesterResult.aspx'
-        : 'Reg/marks.aspx';
+    gradeLink.href = (gpaData && gpaData.releasedGrades && gpaData.releasedGrades.length > 0)
+      ? 'SemResult/CurrentSemesterResult.aspx'
+      : 'Reg/marks.aspx';
     gradeLink.textContent = L.latestGradeViewAll;
     gradeHead.appendChild(gradeLbl);
     gradeHead.appendChild(gradeLink);
@@ -1528,8 +1256,7 @@
       const gbadge = doc.createElement('span');
       gbadge.className = 'just-ux-latest-grade-pill';
       gbadge.setAttribute('dir', 'ltr');
-      gbadge.textContent =
-        latestPosted.grade || latestPosted.mark || latestPosted.result;
+      gbadge.textContent = latestPosted.grade || latestPosted.mark || latestPosted.result;
       gradeRow.appendChild(cname);
       gradeRow.appendChild(gbadge);
       gradeBox.appendChild(gradeRow);
@@ -1542,14 +1269,7 @@
     container.appendChild(gradeBox);
   }
 
-  function renderPlanProgressCard(
-    doc,
-    info,
-    helpers,
-    snapshot,
-    fetchingState,
-    container,
-  ) {
+  function renderPlanProgressCard(doc, info, helpers, snapshot, fetchingState, container) {
     const L = getCopy(info);
     container.replaceChildren();
 
@@ -1594,8 +1314,7 @@
       return;
     }
 
-    const totalHours =
-      plan.totalPlanHours || plan.breakdown.reduce((s, b) => s + b.hours, 0);
+    const totalHours = plan.totalPlanHours || plan.breakdown.reduce((s, b) => s + b.hours, 0);
     const completedTotal = marks ? marks.completedCredits : 0;
 
     // Stacked segmented bar representing degree requirement weights
@@ -1613,13 +1332,12 @@
       'is-seg-2',
       'is-seg-3',
       'is-seg-4',
-      'is-seg-5',
+      'is-seg-5'
     ];
 
     plan.breakdown.forEach((seg, idx) => {
       const segCls = PALETTE_CLASSES[idx % PALETTE_CLASSES.length];
-      const widthPct =
-        totalHours > 0 ? Math.max(4, (seg.hours / totalHours) * 100) : 0;
+      const widthPct = totalHours > 0 ? Math.max(4, (seg.hours / totalHours) * 100) : 0;
 
       const block = doc.createElement('div');
       block.className = `just-ux-plan-seg ${segCls}`;
@@ -1651,10 +1369,7 @@
     summaryRow.className = 'just-ux-plan-foot';
 
     if (totalHours > 0 && marks) {
-      const pct = Math.max(
-        0,
-        Math.min(100, Math.round((completedTotal / totalHours) * 100)),
-      );
+      const pct = Math.max(0, Math.min(100, Math.round((completedTotal / totalHours) * 100)));
       const compPill = doc.createElement('span');
       compPill.className = 'just-ux-dash-stat-chip';
       compPill.textContent = `${completedTotal} / ${totalHours} ${L.kpiCreditsUnit} (${pct}%)`;
@@ -1694,17 +1409,12 @@
 
     if (existing) {
       const LExisting = getCopy(info);
-      const isDark =
-        doc.documentElement.classList.contains('just-ux-theme-dark');
-      const existingThemeBtn = existing.querySelector(
-        '.just-ux-dash-theme-btn',
-      );
+      const isDark = doc.documentElement.classList.contains('just-ux-theme-dark');
+      const existingThemeBtn = existing.querySelector('.just-ux-dash-theme-btn');
       if (existingThemeBtn) {
         existingThemeBtn.replaceChildren(
           makeIcon(helpers, isDark ? 'sun' : 'moon', 'just-ux-ctrl-icon'),
-          doc.createTextNode(
-            isDark ? LExisting.toggleThemeLight : LExisting.toggleThemeDark,
-          ),
+          doc.createTextNode(isDark ? LExisting.toggleThemeLight : LExisting.toggleThemeDark)
         );
       }
       // Update quick-grid visibility dynamically if popup toggle changes
@@ -1756,40 +1466,21 @@
     const themeBtn = doc.createElement('button');
     themeBtn.type = 'button';
     themeBtn.className = 'just-ux-dash-ctrl-btn just-ux-dash-theme-btn';
-    const isDarkNow =
-      doc.documentElement.classList.contains('just-ux-theme-dark');
-    themeBtn.appendChild(
-      makeIcon(helpers, isDarkNow ? 'sun' : 'moon', 'just-ux-ctrl-icon'),
-    );
+    const isDarkNow = doc.documentElement.classList.contains('just-ux-theme-dark');
+    themeBtn.appendChild(makeIcon(helpers, isDarkNow ? 'sun' : 'moon', 'just-ux-ctrl-icon'));
     const themeLabel = doc.createElement('span');
     themeLabel.textContent = isDarkNow ? L.toggleThemeLight : L.toggleThemeDark;
     themeBtn.appendChild(themeLabel);
     themeBtn.addEventListener('click', () => {
-      if (
-        globalScope.JustUxStorage &&
-        typeof globalScope.JustUxStorage.saveSettings === 'function'
-      ) {
-        const nextTheme = doc.documentElement.classList.contains(
-          'just-ux-theme-dark',
-        )
-          ? 'light'
-          : 'dark';
+      if (globalScope.JustUxStorage && typeof globalScope.JustUxStorage.saveSettings === 'function') {
+        const nextTheme = doc.documentElement.classList.contains('just-ux-theme-dark') ? 'light' : 'dark';
         globalScope.JustUxStorage.saveSettings({ theme: nextTheme });
       }
     });
 
-    const clearBtn = doc.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'just-ux-dash-ctrl-btn is-subtle';
-    clearBtn.appendChild(makeIcon(helpers, 'trash', 'just-ux-ctrl-icon'));
-    const clearLabel = doc.createElement('span');
-    clearLabel.textContent = L.clearDataBtn;
-    clearBtn.appendChild(clearLabel);
-
     controlsCol.appendChild(updatedLabel);
     controlsCol.appendChild(refreshBtn);
     controlsCol.appendChild(themeBtn);
-    controlsCol.appendChild(clearBtn);
 
     topBar.appendChild(titleCol);
     topBar.appendChild(controlsCol);
@@ -1804,12 +1495,7 @@
     // 1. Summary KPI Strip
     const kpiSection = doc.createElement('section');
     kpiSection.className = 'just-ux-kpi-strip';
-    kpiSection.setAttribute(
-      'aria-label',
-      info.language === 'en'
-        ? 'Academic & Financial Summary'
-        : 'ملخص الحالة الأكاديمية والمالية',
-    );
+    kpiSection.setAttribute('aria-label', info.language === 'en' ? 'Academic & Financial Summary' : 'ملخص الحالة الأكاديمية والمالية');
     root.appendChild(kpiSection);
 
     // 2. Two-Column Dashboard Grid
@@ -1888,7 +1574,7 @@
       exams: null,
       academicPlan: null,
       tracePlan: null,
-      messages: null,
+      messages: null
     };
     let latestState = { fetching: Boolean(Data) };
 
@@ -1912,7 +1598,7 @@
             [L.quickOpenLastReg, 'Reg/lastregisterdcourses.aspx'],
             [L.quickOpenMarks, 'Reg/marks.aspx'],
             [L.quickOpenGpa, 'SemResult/CurrentSemesterResult.aspx'],
-            [L.quickOpenFinance, 'Finance/CreditDeposit.aspx'],
+            [L.quickOpenFinance, 'Finance/CreditDeposit.aspx']
           ];
           for (const [label, href] of shortcuts) {
             const a = doc.createElement('a');
@@ -1943,64 +1629,18 @@
         }
       }
 
-      renderKpiStrip(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        kpiSection,
-      );
-      renderTodayClassesCard(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        todayCard,
-      );
-      renderUpcomingCard(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        upcomingCard,
-      );
-      renderRequestsCard(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        requestsCard,
-      );
-      renderMessagesCard(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        scopeId,
-        messagesCard,
-        async (sid, hash) => {
-          if (Data && typeof Data.markMessagesSeen === 'function') {
-            await Data.markMessagesSeen(sid, hash);
-            const refreshedCache = await Data.loadDashboardCache(sid);
-            paintAllDynamic(Data.buildDashboardSnapshot(refreshedCache), {
-              fetching: false,
-            });
-          }
-        },
-      );
-      renderPlanProgressCard(
-        doc,
-        info,
-        helpers,
-        latestSnapshot,
-        latestState,
-        planCard,
-      );
+      renderKpiStrip(doc, info, helpers, latestSnapshot, latestState, kpiSection);
+      renderTodayClassesCard(doc, info, helpers, latestSnapshot, latestState, todayCard);
+      renderUpcomingCard(doc, info, helpers, latestSnapshot, latestState, upcomingCard);
+      renderRequestsCard(doc, info, helpers, latestSnapshot, latestState, requestsCard);
+      renderMessagesCard(doc, info, helpers, latestSnapshot, latestState, scopeId, messagesCard, async (sid, hash) => {
+        if (Data && typeof Data.markMessagesSeen === 'function') {
+          await Data.markMessagesSeen(sid, hash);
+          const refreshedCache = await Data.loadDashboardCache(sid);
+          paintAllDynamic(Data.buildDashboardSnapshot(refreshedCache), { fetching: false });
+        }
+      });
+      renderPlanProgressCard(doc, info, helpers, latestSnapshot, latestState, planCard);
     };
 
     // Initial skeleton paint
@@ -2011,7 +1651,7 @@
         scopeId,
         force: false,
         location: doc.location,
-        onProgress: paintAllDynamic,
+        onProgress: paintAllDynamic
       }).catch(() => {
         paintAllDynamic(latestSnapshot, { fetching: false });
       });
@@ -2021,26 +1661,15 @@
           scopeId,
           force: true,
           location: doc.location,
-          onProgress: paintAllDynamic,
+          onProgress: paintAllDynamic
         }).catch(() => {
           paintAllDynamic(latestSnapshot, { fetching: false });
         });
       });
-
-      clearBtn.addEventListener('click', async () => {
-        const cleared = await Data.clearSavedDashboardData(scopeId);
-        paintAllDynamic(Data.buildDashboardSnapshot(cleared), {
-          fetching: false,
-        });
-        updatedLabel.textContent = L.clearDone;
-      });
     }
 
     // Live 60s ticker to keep Today's Classes & Registration Countdown accurate
-    if (
-      typeof globalScope.setInterval === 'function' &&
-      !doc.documentElement.dataset.justUxDashTicker
-    ) {
+    if (typeof globalScope.setInterval === 'function' && !doc.documentElement.dataset.justUxDashTicker) {
       doc.documentElement.dataset.justUxDashTicker = 'true';
       const timerId = globalScope.setInterval(() => {
         if (!doc.body || !doc.body.contains(root)) {
@@ -2048,22 +1677,8 @@
           delete doc.documentElement.dataset.justUxDashTicker;
           return;
         }
-        renderTodayClassesCard(
-          doc,
-          info,
-          helpers,
-          latestSnapshot,
-          latestState,
-          todayCard,
-        );
-        renderUpcomingCard(
-          doc,
-          info,
-          helpers,
-          latestSnapshot,
-          latestState,
-          upcomingCard,
-        );
+        renderTodayClassesCard(doc, info, helpers, latestSnapshot, latestState, todayCard);
+        renderUpcomingCard(doc, info, helpers, latestSnapshot, latestState, upcomingCard);
         if (latestSnapshot.lastUpdatedAt && !latestState.fetching) {
           updatedLabel.textContent = `${L.lastUpdatedPrefix} ${formatRelativeTime(latestSnapshot.lastUpdatedAt, info.language)}`;
         }
@@ -2078,7 +1693,7 @@
     enhanceDashboardHome,
     renderNoticesCard,
     renderMergedQuickGrid,
-    renderFooterHelp,
+    renderFooterHelp
   };
 
   globalScope.JustUxDashboard = JustUxDashboard;
