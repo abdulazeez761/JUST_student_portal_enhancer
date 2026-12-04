@@ -10,8 +10,12 @@
     "48": "assets/icons/icon-48.png",
     "128": "assets/icons/icon-128.png"
   },
-  "permissions": ["storage"],
-  "host_permissions": ["https://services.just.edu.jo/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://services.just.edu.jo/*"
+  ],
   "action": {
     "default_title": "JUST Portal UX Enhancer",
     "default_popup": "src/popup/popup.html",
@@ -23,8 +27,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://services.just.edu.jo/stuservices/*"],
-      "css": ["src/content/styles.css"],
+      "matches": [
+        "https://services.just.edu.jo/stuservices/*"
+      ],
+      "css": [
+        "src/content/styles.css"
+      ],
       "js": [
         "src/compat/browser-api.js",
         "src/utils/storage.js",

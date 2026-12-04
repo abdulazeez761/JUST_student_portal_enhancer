@@ -428,7 +428,26 @@ html[dir="rtl"] .section-label {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-size: 11px;
   color: var(--muted);
   background: var(--surface);
+}
+
+.context-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.context-email-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.context-email-link:hover {
+  text-decoration: underline;
 }

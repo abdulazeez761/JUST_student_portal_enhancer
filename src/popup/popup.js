@@ -26,9 +26,7 @@
       tablesDesc: 'Calm rows, spacing & responsive scroll',
       openPortal: 'Open JUST Student Portal',
       duaReminder: 'Pray for mercy for me and my parents',
-      ctxConnected: 'Connected to JUST Portal',
-      ctxOpen: 'Open JUST Portal to preview',
-      ctxReady: 'Ready'
+      contactPrefix: 'Contact'
     },
     ar: {
       brandTitle: 'محسّن بوابة التكنو',
@@ -51,9 +49,7 @@
       tablesDesc: 'جداول أهدى ومرتبة ومريحة عالعين',
       openPortal: 'افتح بوابة الطالب',
       duaReminder: 'ادعولي ولوالداي بالرحمة',
-      ctxConnected: 'شابك على بوابة التكنو',
-      ctxOpen: 'افتح بوابة الطالب عشان تشوف التغيير',
-      ctxReady: 'جاهز'
+      contactPrefix: 'للتواصل'
     }
   };
 
@@ -108,12 +104,6 @@
       currentLang === 'ar'
         ? 'https://services.just.edu.jo/stuservices/Student/Default.aspx'
         : 'https://services.just.edu.jo/stuservices/Student/default_en.aspx';
-
-    if (!tabInspected) {
-      pageContextLabel.textContent = dict.ctxReady;
-    } else {
-      pageContextLabel.textContent = isPortalConnected ? dict.ctxConnected : dict.ctxOpen;
-    }
   }
 
   function renderSettings(settings) {
