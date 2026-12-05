@@ -8,8 +8,14 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 test('Build outputs exist and reference valid files for root and all target browsers', async () => {
-  const rootManifest = JSON.parse(await fs.readFile(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.equal(rootManifest.manifest_version, 3, 'root manifest.json should use MV3');
+  const rootManifest = JSON.parse(
+    await fs.readFile(path.join(ROOT, 'manifest.json'), 'utf8'),
+  );
+  assert.equal(
+    rootManifest.manifest_version,
+    3,
+    'root manifest.json should use MV3',
+  );
   await fs.access(path.join(ROOT, rootManifest.action.default_popup));
 
   const targets = ['chrome', 'edge', 'brave', 'opera', 'firefox'];
@@ -20,19 +26,34 @@ test('Build outputs exist and reference valid files for root and all target brow
 
     assert.equal(manifest.manifest_version, 3, `${target} should use MV3`);
     assert.ok(manifest.name.length <= 45, `${target} name exceeds 45 chars`);
-    assert.ok((manifest.short_name || '').length <= 12, `${target} short_name exceeds 12 chars`);
-    assert.ok(manifest.description.length <= 132, `${target} description exceeds 132 chars`);
-    assert.ok(manifest.action?.default_popup, `${target} missing default_popup`);
+    assert.ok(
+      (manifest.short_name || '').length <= 12,
+      `${target} short_name exceeds 12 chars`,
+    );
+    assert.ok(
+      manifest.description.length <= 132,
+      `${target} description exceeds 132 chars`,
+    );
+    assert.ok(
+      manifest.action?.default_popup,
+      `${target} missing default_popup`,
+    );
     await fs.access(path.join(targetDir, manifest.action.default_popup));
 
     if (target === 'firefox') {
-      assert.ok(Array.isArray(manifest.background?.scripts), 'Firefox should use background.scripts');
-      assert.ok(manifest.browser_specific_settings?.gecko?.id, 'Firefox should define gecko id');
+      assert.ok(
+        Array.isArray(manifest.background?.scripts),
+        'Firefox should use background.scripts',
+      );
+      assert.ok(
+        manifest.browser_specific_settings?.gecko?.id,
+        'Firefox should define gecko id',
+      );
     } else {
       assert.equal(
         manifest.background?.service_worker,
         'src/background/service-worker.js',
-        `${target} should use service_worker`
+        `${target} should use service_worker`,
       );
     }
 
@@ -42,8 +63,12 @@ test('Build outputs exist and reference valid files for root and all target brow
       }
     }
 
-    await fs.access(path.join(targetDir, 'assets/fonts/cairo-arabic-400.woff2'));
-    await fs.access(path.join(targetDir, 'assets/fonts/cairo-arabic-700.woff2'));
+    await fs.access(
+      path.join(targetDir, 'assets/fonts/cairo-arabic-400.woff2'),
+    );
+    await fs.access(
+      path.join(targetDir, 'assets/fonts/cairo-arabic-700.woff2'),
+    );
   }
 });
 
@@ -55,10 +80,11 @@ test('JustUxCompat works across callback-based chrome.* and promise-based browse
     runtime: { lastError: null, getManifest: () => ({ version: '1.0.0' }) },
     storage: {
       sync: {
-        get: (keys, cb) => cb({ justUxSettings: { enabled: true, theme: 'dark' } }),
-        set: (_items, cb) => cb()
-      }
-    }
+        get: (keys, cb) =>
+          cb({ justUxSettings: { enabled: true, theme: 'dark' } }),
+        set: (_items, cb) => cb(),
+      },
+    },
   };
   delete globalThis.browser;
 
@@ -71,10 +97,12 @@ test('JustUxCompat works across callback-based chrome.* and promise-based browse
     runtime: { getManifest: () => ({ version: '1.0.0' }) },
     storage: {
       sync: {
-        get: async () => ({ justUxSettings: { enabled: false, theme: 'light' } }),
-        set: async () => {}
-      }
-    }
+        get: async () => ({
+          justUxSettings: { enabled: false, theme: 'light' },
+        }),
+        set: async () => {},
+      },
+    },
   };
 
   assert.equal(compat.getEngineName(), 'firefox-or-gecko');
@@ -103,9 +131,9 @@ test('JustUxStorage normalizes and persists settings safely', async () => {
         },
         set: async (items) => {
           Object.assign(memStore, items);
-        }
-      }
-    }
+        },
+      },
+    },
   };
 
   const storage = require('../src/utils/storage.js');
@@ -113,12 +141,20 @@ test('JustUxStorage normalizes and persists settings safely', async () => {
   assert.equal(defaults.enabled, true);
   assert.equal(defaults.theme, 'light');
 
-  const invalidNormalized = storage.normalizeSettings({ enabled: 'yes', theme: 'neon', popupLang: 'fr' });
+  const invalidNormalized = storage.normalizeSettings({
+    enabled: 'yes',
+    theme: 'neon',
+    popupLang: 'fr',
+  });
   assert.equal(invalidNormalized.enabled, true);
   assert.equal(invalidNormalized.theme, 'light');
   assert.equal(invalidNormalized.popupLang, 'auto');
 
-  const saved = await storage.saveSettings({ theme: 'dark', sidebarSearch: false, popupLang: 'ar' });
+  const saved = await storage.saveSettings({
+    theme: 'dark',
+    sidebarSearch: false,
+    popupLang: 'ar',
+  });
   assert.equal(saved.theme, 'dark');
   assert.equal(saved.sidebarSearch, false);
   assert.equal(saved.popupLang, 'ar');
@@ -139,13 +175,17 @@ test('JustUxTheme resolves system theme and toggles root classes cleanly', () =>
   const fakeRoot = {
     classList: {
       add: (...cls) => cls.forEach((c) => classSet.add(c)),
-      remove: (...cls) => cls.forEach((c) => classSet.delete(c))
+      remove: (...cls) => cls.forEach((c) => classSet.delete(c)),
     },
     setAttribute: (k, v) => attrs.set(k, v),
-    removeAttribute: (k) => attrs.delete(k)
+    removeAttribute: (k) => attrs.delete(k),
   };
 
-  theme.applyRootClasses(fakeRoot, { enabled: true, theme: 'dark', enhancedTables: true }, 'rtl');
+  theme.applyRootClasses(
+    fakeRoot,
+    { enabled: true, theme: 'dark', enhancedTables: true },
+    'rtl',
+  );
   assert.ok(classSet.has('just-ux-enabled'));
   assert.ok(classSet.has('just-ux-theme-dark'));
   assert.ok(classSet.has('just-ux-rtl'));
@@ -163,67 +203,200 @@ test('JustUxDetector protects JUST logos and JustUxEnhancer normalizes Arabic se
   const arLogo = {
     tagName: 'IMG',
     getAttribute: (name) =>
-      name === 'src' ? '/stuservices/images/just_logo_new_ar.png' : name === 'alt' ? 'JUST Logo' : '',
-    classList: { contains: () => false }
+      name === 'src'
+        ? '/stuservices/images/just_logo_new_ar.png'
+        : name === 'alt'
+          ? 'JUST Logo'
+          : '',
+    classList: { contains: () => false },
   };
   const langIcon = {
     tagName: 'IMG',
     getAttribute: (name) =>
-      name === 'src' ? '/stuservices/images/En_lang_icon.png' : name === 'alt' ? 'English' : '',
-    classList: { contains: () => false }
+      name === 'src'
+        ? '/stuservices/images/En_lang_icon.png'
+        : name === 'alt'
+          ? 'English'
+          : '',
+    classList: { contains: () => false },
   };
 
   assert.equal(detector.isUniversityLogo(arLogo), true);
   assert.equal(detector.isUniversityLogo(langIcon), false);
 
-  assert.equal(enhancer.normalizeSearchText('الإمتحانات الإلكترونية'), 'الامتحانات الالكترونيه');
-  assert.equal(enhancer.normalizeSearchText('استثناءات التسجيل'), 'استثناءات التسجيل');
+  assert.equal(
+    enhancer.normalizeSearchText('الإمتحانات الإلكترونية'),
+    'الامتحانات الالكترونيه',
+  );
+  assert.equal(
+    enhancer.normalizeSearchText('استثناءات التسجيل'),
+    'استثناءات التسجيل',
+  );
 });
 
 test('CSS includes login grid, mobile stacking, and OnlineExamSchedule rules', async () => {
-  const css = await fs.readFile(path.join(ROOT, 'src', 'content', 'styles.css'), 'utf8');
+  const css = await fs.readFile(
+    path.join(ROOT, 'src', 'content', 'styles.css'),
+    'utf8',
+  );
   assert.ok(css.includes('.just-ux-login-page'), 'Missing login grid class');
-  assert.ok(css.includes('.just-ux-login-app-bar'), 'Missing login app bar fix');
-  assert.ok(css.includes('.just-ux-exam-schedule'), 'Missing OnlineExamSchedule class');
-  assert.ok(css.includes('.just-ux-exam-card'), 'Missing exam summary card class');
-  assert.ok(css.includes('.just-ux-last-reg'), 'Missing lastregisterdcourses class');
-  assert.ok(css.includes('.just-ux-lastreg-grid'), 'Missing lastregisterdcourses grid layout class');
-  assert.ok(css.includes('body.just-ux-popup-page'), 'Missing Attendance popup class');
-  assert.ok(css.includes('.ui-dialog table[id^="ctl00_"]'), 'Missing dialog table styling');
-  assert.ok(css.includes('tr:not([style*="background" i])'), 'Missing StudentCard semantic row guard');
-  assert.ok(css.includes('.just-ux-marks-workspace'), 'Missing Split Workspace Grid class');
-  assert.ok(css.includes('.just-ux-sem-grid'), 'Missing 2-column Semesters selector Grid class');
-  assert.ok(css.includes('.just-ux-marks-semesters.is-accordion'), 'Missing <=1024px vertical accordion class');
-  assert.ok(css.includes('select.just-ux-filter-select'), 'Missing all-in-one filter range select class');
-  assert.ok(css.includes('.just-ux-marks-table'), 'Missing simple marks table class');
-  assert.ok(!css.includes('just-ux-marks-toolbar,\n  html.just-ux-enabled .just-ux-marks-alert'), 'Print block should be removed for marks.aspx');
-  assert.ok(css.includes('.just-ux-subpage-header'), 'Missing subpage header strip styles');
-  assert.ok(css.includes('.just-ux-notice-pill'), 'Missing collapsible notice pill styles');
-  assert.ok(css.includes('.just-ux-nav-shortcuts'), 'Missing sidebar shortcuts panel styles');
-  assert.ok(!css.includes('.just-ux-lastreg-abs-strip'), 'Absence tracker strip should be removed');
-  assert.ok(!css.includes('.just-ux-attend-tracker'), 'Attendance popup tracker should be removed');
-  assert.ok(css.includes('.just-ux-plan-bar'), 'Missing plan search/filter bar styles');
-  assert.ok(css.includes('.just-ux-plan-search-wrap'), 'Missing enhanced plan search wrapper styles');
-  assert.ok(css.includes('input[type="search"]'), 'Missing global search input form styling');
-  assert.ok(css.includes('.just-ux-target-calc'), 'Missing target GPA calculator styles');
+  assert.ok(
+    css.includes('.just-ux-login-app-bar'),
+    'Missing login app bar fix',
+  );
+  assert.ok(
+    css.includes('.just-ux-exam-schedule'),
+    'Missing OnlineExamSchedule class',
+  );
+  assert.ok(
+    css.includes('.just-ux-exam-card'),
+    'Missing exam summary card class',
+  );
+  assert.ok(
+    css.includes('.just-ux-last-reg'),
+    'Missing lastregisterdcourses class',
+  );
+  assert.ok(
+    css.includes('.just-ux-lastreg-grid'),
+    'Missing lastregisterdcourses grid layout class',
+  );
+  assert.ok(
+    css.includes('body.just-ux-popup-page'),
+    'Missing Attendance popup class',
+  );
+  assert.ok(
+    css.includes('.ui-dialog table[id^="ctl00_"]'),
+    'Missing dialog table styling',
+  );
+  assert.ok(
+    css.includes('tr:not([style*="background" i])'),
+    'Missing StudentCard semantic row guard',
+  );
+  assert.ok(
+    css.includes('.just-ux-marks-workspace'),
+    'Missing Split Workspace Grid class',
+  );
+  assert.ok(
+    css.includes('.just-ux-sem-grid'),
+    'Missing 2-column Semesters selector Grid class',
+  );
+  assert.ok(
+    css.includes('.just-ux-marks-semesters.is-accordion'),
+    'Missing <=1024px vertical accordion class',
+  );
+  assert.ok(
+    css.includes('select.just-ux-filter-select'),
+    'Missing all-in-one filter range select class',
+  );
+  assert.ok(
+    css.includes('.just-ux-marks-table'),
+    'Missing simple marks table class',
+  );
+  assert.ok(
+    !css.includes(
+      'just-ux-marks-toolbar,\n  html.just-ux-enabled .just-ux-marks-alert',
+    ),
+    'Print block should be removed for marks.aspx',
+  );
+  assert.ok(
+    css.includes('.just-ux-subpage-header'),
+    'Missing subpage header strip styles',
+  );
+  assert.ok(
+    css.includes('.just-ux-notice-pill'),
+    'Missing collapsible notice pill styles',
+  );
+  assert.ok(
+    css.includes('.just-ux-nav-shortcuts'),
+    'Missing sidebar shortcuts panel styles',
+  );
+  assert.ok(
+    !css.includes('.just-ux-lastreg-abs-strip'),
+    'Absence tracker strip should be removed',
+  );
+  assert.ok(
+    !css.includes('.just-ux-attend-tracker'),
+    'Attendance popup tracker should be removed',
+  );
+  assert.ok(
+    css.includes('.just-ux-plan-bar'),
+    'Missing plan search/filter bar styles',
+  );
+  assert.ok(
+    css.includes('.just-ux-plan-search-wrap'),
+    'Missing enhanced plan search wrapper styles',
+  );
+  assert.ok(
+    css.includes('input[type="search"]'),
+    'Missing global search input form styling',
+  );
+  assert.ok(
+    css.includes('.just-ux-target-calc'),
+    'Missing target GPA calculator styles',
+  );
 });
 
 test('dom-enhancer exports applyEnhancements and destroyEnhancements safely', async () => {
-  const enhancerSrc = await fs.readFile(path.join(ROOT, 'src', 'content', 'dom-enhancer.js'), 'utf8');
-  assert.ok(enhancerSrc.includes('function enhanceLoginPage'), 'Missing enhanceLoginPage');
-  assert.ok(enhancerSrc.includes('function enhanceOnlineExamSchedule'), 'Missing enhanceOnlineExamSchedule');
-  assert.ok(enhancerSrc.includes('function enhanceLastRegisteredCourses'), 'Missing enhanceLastRegisteredCourses');
-  assert.ok(enhancerSrc.includes('function enhanceSubpageHeader'), 'Missing enhanceSubpageHeader');
-  assert.ok(enhancerSrc.includes('function enhanceCollapsibleNotices'), 'Missing enhanceCollapsibleNotices');
-  assert.ok(enhancerSrc.includes('function enhancePlanProgressPages'), 'Missing enhancePlanProgressPages');
-  assert.ok(enhancerSrc.includes("'just-ux-login-page'"), 'Missing login teardown class');
-  assert.ok(enhancerSrc.includes("'just-ux-exam-schedule'"), 'Missing exam schedule teardown class');
-  assert.ok(enhancerSrc.includes("'just-ux-lastreg-raw-hidden'"), 'Missing lastregisterdcourses hidden class teardown');
-  assert.ok(enhancerSrc.includes("'just-ux-lastreg-row-hidden'"), 'Missing lastregisterdcourses row teardown');
-  assert.ok(enhancerSrc.includes("'just-ux-promoted-hidden'"), 'Missing subpage header promoted hidden teardown');
-  assert.ok(enhancerSrc.includes("'just-ux-notice-banner'"), 'Missing notice banner teardown');
-  assert.ok(enhancerSrc.includes("'just-ux-notice-minimized'"), 'Missing notice minimized teardown');
-  assert.ok(enhancerSrc.includes("'just-ux-plan-hidden'"), 'Missing plan filter hidden teardown');
+  const enhancerSrc = await fs.readFile(
+    path.join(ROOT, 'src', 'content', 'dom-enhancer.js'),
+    'utf8',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhanceLoginPage'),
+    'Missing enhanceLoginPage',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhanceOnlineExamSchedule'),
+    'Missing enhanceOnlineExamSchedule',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhanceLastRegisteredCourses'),
+    'Missing enhanceLastRegisteredCourses',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhanceSubpageHeader'),
+    'Missing enhanceSubpageHeader',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhanceCollapsibleNotices'),
+    'Missing enhanceCollapsibleNotices',
+  );
+  assert.ok(
+    enhancerSrc.includes('function enhancePlanProgressPages'),
+    'Missing enhancePlanProgressPages',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-login-page'"),
+    'Missing login teardown class',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-exam-schedule'"),
+    'Missing exam schedule teardown class',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-lastreg-raw-hidden'"),
+    'Missing lastregisterdcourses hidden class teardown',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-lastreg-row-hidden'"),
+    'Missing lastregisterdcourses row teardown',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-promoted-hidden'"),
+    'Missing subpage header promoted hidden teardown',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-notice-banner'"),
+    'Missing notice banner teardown',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-notice-minimized'"),
+    'Missing notice minimized teardown',
+  );
+  assert.ok(
+    enhancerSrc.includes("'just-ux-plan-hidden'"),
+    'Missing plan filter hidden teardown',
+  );
 });
 
 test('JustUxStorage normalizes and persists portalData via localStorage', async () => {
@@ -241,13 +414,13 @@ test('JustUxStorage normalizes and persists portalData via localStorage', async 
         },
         set: async (items) => {
           Object.assign(memLocal, items);
-        }
+        },
       },
       sync: {
         get: async (q) => q,
-        set: async () => {}
-      }
-    }
+        set: async () => {},
+      },
+    },
   };
 
   delete require.cache[require.resolve('../src/compat/browser-api.js')];
@@ -255,10 +428,21 @@ test('JustUxStorage normalizes and persists portalData via localStorage', async 
   const storage = require('../src/utils/storage.js');
 
   const normalized = storage.normalizePortalData({
-    pinnedPages: Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, href: `/p${i}`, label: `P${i}` })).concat([{ key: '  ' }]),
-    recentPages: Array.from({ length: 10 }, (_, i) => ({ key: `r${i}`, href: `/r${i}`, label: `R${i}`, ts: i })),
+    pinnedPages: Array.from({ length: 12 }, (_, i) => ({
+      key: `k${i}`,
+      href: `/p${i}`,
+      label: `P${i}`,
+    })).concat([{ key: '  ' }]),
+    recentPages: Array.from({ length: 10 }, (_, i) => ({
+      key: `r${i}`,
+      href: `/r${i}`,
+      label: `R${i}`,
+      ts: i,
+    })),
     absences: { 'course:101': { count: 99, credits: -4, updatedAt: 5 } },
-    dismissedNotices: { 'default:notice:0': { minimized: true, untilTs: 123456 } }
+    dismissedNotices: {
+      'default:notice:0': { minimized: true, untilTs: 123456 },
+    },
   });
 
   assert.equal(normalized.pinnedPages.length, 8);
@@ -286,8 +470,8 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
       { textContent: 'المعدل الفصلي: 3.85' },
       { textContent: 'المعدل التراكمي: 3.47' },
       { textContent: 'التقدير: جيد جداً' },
-      { textContent: 'الحالة الفصلية: على لائحة الشرف' }
-    ]
+      { textContent: 'الحالة الفصلية: على لائحة الشرف' },
+    ],
   };
   const parsedDetails = marks.parseSemDetails(fakeWeightDiv);
   assert.equal(parsedDetails.semGpa, 3.85);
@@ -304,7 +488,18 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
       rating: '',
       standing: 'بلا',
       isExemptGroup: true,
-      courses: [{ uid: 's0-r0', id: '2510990', credits: 3, points: null, grade: '', result: 'معفى', isExempt: true, isFailed: false }]
+      courses: [
+        {
+          uid: 's0-r0',
+          id: '2510990',
+          credits: 3,
+          points: null,
+          grade: '',
+          result: 'معفى',
+          isExempt: true,
+          isFailed: false,
+        },
+      ],
     },
     {
       index: 1,
@@ -314,7 +509,19 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
       rating: 'ضعيف',
       standing: 'بلا',
       isExemptGroup: false,
-      courses: [{ uid: 's1-r0', id: '821024', credits: 3, points: 0.5, grade: 'F', result: 'راسب', isExempt: false, isFailed: true, isRetakenOlder: true }]
+      courses: [
+        {
+          uid: 's1-r0',
+          id: '821024',
+          credits: 3,
+          points: 0.5,
+          grade: 'F',
+          result: 'راسب',
+          isExempt: false,
+          isFailed: true,
+          isRetakenOlder: true,
+        },
+      ],
     },
     {
       index: 2,
@@ -325,10 +532,28 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
       standing: 'على لائحة الشرف',
       isExemptGroup: false,
       courses: [
-        { uid: 's2-r0', id: '821024', credits: 3, points: 1.5, grade: 'D-', result: 'ناجح', isExempt: false, isFailed: false },
-        { uid: 's2-r1', id: '821013', credits: 3, points: 4.0, grade: 'A', result: 'ناجح', isExempt: false, isFailed: false }
-      ]
-    }
+        {
+          uid: 's2-r0',
+          id: '821024',
+          credits: 3,
+          points: 1.5,
+          grade: 'D-',
+          result: 'ناجح',
+          isExempt: false,
+          isFailed: false,
+        },
+        {
+          uid: 's2-r1',
+          id: '821013',
+          credits: 3,
+          points: 4.0,
+          grade: 'A',
+          result: 'ناجح',
+          isExempt: false,
+          isFailed: false,
+        },
+      ],
+    },
   ];
 
   const stats = marks.computeStats(sampleSemesters, {}, []);
@@ -339,16 +564,41 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
   assert.equal(stats.simulatedCumGpa, 2.75);
 
   // Simulator override changing D- to A+
-  const simStats = marks.computeStats(sampleSemesters, { 's2-r0': 'A+' }, [{ name: 'Future', credits: 3, grade: 'A' }]);
+  const simStats = marks.computeStats(sampleSemesters, { 's2-r0': 'A+' }, [
+    { name: 'Future', credits: 3, grade: 'A' },
+  ]);
   // (4.2*3 + 4.0*3 + 4.0*3) / 9 = 4.07
   assert.equal(simStats.simulatedCumGpa, 4.07);
 
   // Filter range & status checks (preset range, custom min/max range, and inverted bounds)
-  assert.equal(marks.courseMatchesFilter(sampleSemesters[0].courses[0], 'range:F:A+', ''), false);
-  assert.equal(marks.courseMatchesFilter(sampleSemesters[1].courses[0], 'range:F:C', ''), true);
-  assert.equal(marks.courseMatchesFilter(sampleSemesters[2].courses[0], { filter: 'custom', rangeMin: 'D-', rangeMax: 'B' }, ''), true);
-  assert.equal(marks.courseMatchesFilter(sampleSemesters[2].courses[1], { filter: 'custom', rangeMin: 'B', rangeMax: 'D-' }, ''), false);
-  assert.equal(marks.courseMatchesFilter(sampleSemesters[0].courses[0], 'exempt', ''), true);
+  assert.equal(
+    marks.courseMatchesFilter(sampleSemesters[0].courses[0], 'range:F:A+', ''),
+    false,
+  );
+  assert.equal(
+    marks.courseMatchesFilter(sampleSemesters[1].courses[0], 'range:F:C', ''),
+    true,
+  );
+  assert.equal(
+    marks.courseMatchesFilter(
+      sampleSemesters[2].courses[0],
+      { filter: 'custom', rangeMin: 'D-', rangeMax: 'B' },
+      '',
+    ),
+    true,
+  );
+  assert.equal(
+    marks.courseMatchesFilter(
+      sampleSemesters[2].courses[1],
+      { filter: 'custom', rangeMin: 'B', rangeMax: 'D-' },
+      '',
+    ),
+    false,
+  );
+  assert.equal(
+    marks.courseMatchesFilter(sampleSemesters[0].courses[0], 'exempt', ''),
+    true,
+  );
 
   // Per-semester target GPA calculator checks
   assert.equal(stats.totalGradedCreditsForGpa, 6);
@@ -358,7 +608,7 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
     targetCumGpa: 3.15,
     nextCredits: 15,
     currentPoints: stats.totalQualityPoints,
-    currentCredits: stats.totalGradedCreditsForGpa
+    currentCredits: stats.totalGradedCreditsForGpa,
   });
   assert.equal(reachable.status, 'achievable');
   assert.equal(reachable.achievable, true);
@@ -368,7 +618,7 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
     targetCumGpa: 4.0,
     nextCredits: 15,
     currentPoints: stats.totalQualityPoints,
-    currentCredits: stats.totalGradedCreditsForGpa
+    currentCredits: stats.totalGradedCreditsForGpa,
   });
   assert.equal(impossible.status, 'unreachable');
   assert.equal(impossible.achievable, false);
@@ -378,7 +628,7 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
     targetCumGpa: 1.4,
     nextCredits: 15,
     currentPoints: 30,
-    currentCredits: 10
+    currentCredits: 10,
   });
   assert.equal(alreadyMet.status, 'already_achieved');
   assert.equal(alreadyMet.achievable, true);
@@ -387,31 +637,69 @@ test('JustUxMarks calculates JUST 4.20 GPA, retaken exclusions, and hypothetical
     targetCumGpa: 1.5,
     nextCredits: 15,
     currentPoints: 30,
-    currentCredits: 10
+    currentCredits: 10,
   });
   assert.equal(exactMinFloor.status, 'achievable');
   assert.equal(exactMinFloor.requiredGpa, 0.5);
 
   // English Dean's Honor List detection
   const enHonors = marks.computeStats(
-    [{ isExemptGroup: false, standing: "Dean's Honor List", cumGpa: 3.9, courses: [] }],
+    [
+      {
+        isExemptGroup: false,
+        standing: "Dean's Honor List",
+        cumGpa: 3.9,
+        courses: [],
+      },
+    ],
     null,
-    null
+    null,
   );
   assert.equal(enHonors.honorCount, 1);
 });
 
 test('Popup uses bundled Cairo font, dua reminder, and removed features guide page', async () => {
-  const popupHtml = await fs.readFile(path.join(ROOT, 'src', 'popup', 'popup.html'), 'utf8');
-  const popupCss = await fs.readFile(path.join(ROOT, 'src', 'popup', 'popup.css'), 'utf8');
-  const popupJs = await fs.readFile(path.join(ROOT, 'src', 'popup', 'popup.js'), 'utf8');
-  const swJs = await fs.readFile(path.join(ROOT, 'src', 'background', 'service-worker.js'), 'utf8');
-  assert.ok(popupCss.includes("font-family: 'Cairo'") && popupCss.includes('cairo-arabic-400.woff2'), 'Popup CSS must load bundled Cairo font');
-  assert.ok(popupHtml.includes('dua-reminder') && popupHtml.includes('ادعولي ولوالداي بالرحمة'), 'Popup HTML must include heart dua reminder');
-  assert.ok(popupJs.includes('duaReminder'), 'Popup JS must include duaReminder translations');
-  assert.ok(!popupHtml.includes('openFeaturesBtn'), 'Features button should be removed from popup');
-  assert.ok(!swJs.includes('JUST_UX_OPEN_FEATURES'), 'Open features handler should be removed from service worker');
-  await assert.rejects(fs.access(path.join(ROOT, 'src', 'features', 'features.html')));
+  const popupHtml = await fs.readFile(
+    path.join(ROOT, 'src', 'popup', 'popup.html'),
+    'utf8',
+  );
+  const popupCss = await fs.readFile(
+    path.join(ROOT, 'src', 'popup', 'popup.css'),
+    'utf8',
+  );
+  const popupJs = await fs.readFile(
+    path.join(ROOT, 'src', 'popup', 'popup.js'),
+    'utf8',
+  );
+  const swJs = await fs.readFile(
+    path.join(ROOT, 'src', 'background', 'service-worker.js'),
+    'utf8',
+  );
+  assert.ok(
+    popupCss.includes("font-family: 'Cairo'") &&
+      popupCss.includes('cairo-arabic-400.woff2'),
+    'Popup CSS must load bundled Cairo font',
+  );
+  assert.ok(
+    popupHtml.includes('dua-reminder') &&
+      popupHtml.includes('ادعوا لي ولوالداي بالرحمة'),
+    'Popup HTML must include heart dua reminder',
+  );
+  assert.ok(
+    popupJs.includes('duaReminder'),
+    'Popup JS must include duaReminder translations',
+  );
+  assert.ok(
+    !popupHtml.includes('openFeaturesBtn'),
+    'Features button should be removed from popup',
+  );
+  assert.ok(
+    !swJs.includes('JUST_UX_OPEN_FEATURES'),
+    'Open features handler should be removed from service worker',
+  );
+  await assert.rejects(
+    fs.access(path.join(ROOT, 'src', 'features', 'features.html')),
+  );
 });
 
 /**
@@ -426,7 +714,8 @@ function createMockDom(pathname, search = '') {
     el.parentElement = null;
     el.attributes = new Map();
     const rawDataset = {};
-    const toDataAttr = (prop) => `data-${String(prop).replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
+    const toDataAttr = (prop) =>
+      `data-${String(prop).replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
     el.dataset = new Proxy(rawDataset, {
       set: (target, prop, val) => {
         target[prop] = String(val);
@@ -437,7 +726,7 @@ function createMockDom(pathname, search = '') {
         delete target[prop];
         el.attributes.delete(toDataAttr(prop));
         return true;
-      }
+      },
     });
     el.style = { display: '', width: '' };
     el.innerHTML = '';
@@ -447,58 +736,82 @@ function createMockDom(pathname, search = '') {
     el._listeners = new Map();
     const classSet = new Set();
     el.classList = {
-      add: (...c) => { c.forEach((x) => x && classSet.add(x)); el.attributes.set('class', [...classSet].join(' ')); },
-      remove: (...c) => { c.forEach((x) => classSet.delete(x)); el.attributes.set('class', [...classSet].join(' ')); },
+      add: (...c) => {
+        c.forEach((x) => x && classSet.add(x));
+        el.attributes.set('class', [...classSet].join(' '));
+      },
+      remove: (...c) => {
+        c.forEach((x) => classSet.delete(x));
+        el.attributes.set('class', [...classSet].join(' '));
+      },
       toggle: (x, force) => {
         const has = classSet.has(x);
         const next = typeof force === 'boolean' ? force : !has;
-        if (next) classSet.add(x); else classSet.delete(x);
+        if (next) classSet.add(x);
+        else classSet.delete(x);
         el.attributes.set('class', [...classSet].join(' '));
         return next;
       },
-      contains: (x) => classSet.has(x)
+      contains: (x) => classSet.has(x),
     };
     Object.defineProperty(el, 'className', {
       get: () => [...classSet].join(' '),
       set: (val) => {
         classSet.clear();
-        String(val || '').split(/\s+/).filter(Boolean).forEach((c) => classSet.add(c));
+        String(val || '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .forEach((c) => classSet.add(c));
         el.attributes.set('class', [...classSet].join(' '));
-      }
+      },
     });
     Object.defineProperty(el, 'id', {
       get: () => el.attributes.get('id') || '',
-      set: (val) => el.attributes.set('id', String(val))
+      set: (val) => el.attributes.set('id', String(val)),
     });
     Object.defineProperty(el, 'previousElementSibling', {
       get: () => {
         if (!el.parentNode) return null;
         const idx = el.parentNode.children.indexOf(el);
         return idx > 0 ? el.parentNode.children[idx - 1] : null;
-      }
+      },
     });
     Object.defineProperty(el, 'nextSibling', {
       get: () => {
         if (!el.parentNode) return null;
         const idx = el.parentNode.childNodes.indexOf(el);
-        return idx >= 0 && idx < el.parentNode.childNodes.length - 1 ? el.parentNode.childNodes[idx + 1] : null;
-      }
+        return idx >= 0 && idx < el.parentNode.childNodes.length - 1
+          ? el.parentNode.childNodes[idx + 1]
+          : null;
+      },
     });
     Object.defineProperty(el, 'firstChild', {
-      get: () => el.childNodes[0] || null
+      get: () => el.childNodes[0] || null,
     });
     Object.defineProperty(el, 'textContent', {
-      get: () => el._text !== undefined ? el._text : el.childNodes.map((c) => c.nodeType === 3 ? c.textContent : c.textContent).join(''),
-      set: (val) => { el._text = String(val ?? ''); el.children = []; el.childNodes = []; }
+      get: () =>
+        el._text !== undefined
+          ? el._text
+          : el.childNodes
+              .map((c) => (c.nodeType === 3 ? c.textContent : c.textContent))
+              .join(''),
+      set: (val) => {
+        el._text = String(val ?? '');
+        el.children = [];
+        el.childNodes = [];
+      },
     });
     el.setAttribute = (k, v) => {
       el.attributes.set(k, String(v));
       if (k.startsWith('data-')) {
-        const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        const camel = k
+          .slice(5)
+          .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
         el.dataset[camel] = String(v);
       }
     };
-    el.getAttribute = (k) => el.attributes.has(k) ? el.attributes.get(k) : null;
+    el.getAttribute = (k) =>
+      el.attributes.has(k) ? el.attributes.get(k) : null;
     el.removeAttribute = (k) => el.attributes.delete(k);
     el.addEventListener = (type, fn) => {
       if (!el._listeners.has(type)) el._listeners.set(type, []);
@@ -508,25 +821,40 @@ function createMockDom(pathname, search = '') {
       const list = el._listeners.get(ev.type) || [];
       list.forEach((fn) => fn(ev));
     };
-    el.click = () => el.dispatchEvent({ type: 'click', preventDefault: () => {}, stopPropagation: () => {} });
+    el.click = () =>
+      el.dispatchEvent({
+        type: 'click',
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      });
     el.appendChild = (child) => {
-      if (child.parentNode && child.parentNode.removeChild) child.parentNode.removeChild(child);
+      if (child.parentNode && child.parentNode.removeChild)
+        child.parentNode.removeChild(child);
       child.parentNode = el;
       child.parentElement = el;
       if (child.nodeType !== 3) el.children.push(child);
       el.childNodes.push(child);
-      if (el.tagName === 'SELECT' && child.tagName === 'OPTION' && (child.selected || el.children.length === 1)) {
+      if (
+        el.tagName === 'SELECT' &&
+        child.tagName === 'OPTION' &&
+        (child.selected || el.children.length === 1)
+      ) {
         el.value = child.value;
       }
       return child;
     };
     el.insertBefore = (newNode, refNode) => {
       if (!refNode) return el.appendChild(newNode);
-      if (newNode.parentNode && newNode.parentNode.removeChild) newNode.parentNode.removeChild(newNode);
+      if (newNode.parentNode && newNode.parentNode.removeChild)
+        newNode.parentNode.removeChild(newNode);
       newNode.parentNode = el;
       newNode.parentElement = el;
       const cnIdx = el.childNodes.indexOf(refNode);
-      el.childNodes.splice(cnIdx >= 0 ? cnIdx : el.childNodes.length, 0, newNode);
+      el.childNodes.splice(
+        cnIdx >= 0 ? cnIdx : el.childNodes.length,
+        0,
+        newNode,
+      );
       if (newNode.nodeType !== 3) {
         const cIdx = el.children.indexOf(refNode);
         el.children.splice(cIdx >= 0 ? cIdx : el.children.length, 0, newNode);
@@ -539,14 +867,23 @@ function createMockDom(pathname, search = '') {
       child.parentNode = null;
       child.parentElement = null;
     };
-    el.remove = () => { if (el.parentNode) el.parentNode.removeChild(el); };
-    el.replaceChildren = () => { el.children = []; el.childNodes = []; el._text = undefined; };
+    el.remove = () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    };
+    el.replaceChildren = () => {
+      el.children = [];
+      el.childNodes = [];
+      el._text = undefined;
+    };
 
     function matchesSimple(node, sel) {
       if (!node || node.nodeType === 3) return false;
       const s = sel.trim();
       if (!s) return false;
-      const parts = s.split(',').map((p) => p.trim()).filter(Boolean);
+      const parts = s
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
       if (parts.length > 1) return parts.some((p) => matchesSimple(node, p));
       // Check descendant selector `A B` or `A > B` (handles common cases used in enhancers)
       if (/\s+/.test(s) && !s.startsWith('[')) {
@@ -563,7 +900,8 @@ function createMockDom(pathname, search = '') {
         }
         return false;
       }
-      if (s === 'table' || /^[a-z0-9]+$/i.test(s)) return node.tagName === s.toUpperCase();
+      if (s === 'table' || /^[a-z0-9]+$/i.test(s))
+        return node.tagName === s.toUpperCase();
       if (s.startsWith('#')) return node.id === s.slice(1);
       if (s.startsWith('.')) return node.classList.contains(s.slice(1));
       if (s.startsWith('[')) {
@@ -580,17 +918,44 @@ function createMockDom(pathname, search = '') {
         if (op === '*=') return actual.includes(val);
       }
       const tagAttrOnly = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)\]$/i);
-      if (tagAttrOnly) return node.tagName === tagAttrOnly[1].toUpperCase() && node.attributes.has(tagAttrOnly[2]);
+      if (tagAttrOnly)
+        return (
+          node.tagName === tagAttrOnly[1].toUpperCase() &&
+          node.attributes.has(tagAttrOnly[2])
+        );
       const tagAttr = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)="([^"]*)"\]$/i);
-      if (tagAttr) return node.tagName === tagAttr[1].toUpperCase() && (node.getAttribute(tagAttr[2]) || '') === tagAttr[3];
-      const tagAttrPrefix = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)\^="([^"]+)"\]$/i);
-      if (tagAttrPrefix) return node.tagName === tagAttrPrefix[1].toUpperCase() && (node.getAttribute(tagAttrPrefix[2]) || '').startsWith(tagAttrPrefix[3]);
-      const tagAttrSuffix = s.match(/^([a-z0-9]+)\[([^\]=~*^$]+)\$="([^"]+)"\]$/i);
-      if (tagAttrSuffix) return node.tagName === tagAttrSuffix[1].toUpperCase() && (node.getAttribute(tagAttrSuffix[2]) || '').endsWith(tagAttrSuffix[3]);
+      if (tagAttr)
+        return (
+          node.tagName === tagAttr[1].toUpperCase() &&
+          (node.getAttribute(tagAttr[2]) || '') === tagAttr[3]
+        );
+      const tagAttrPrefix = s.match(
+        /^([a-z0-9]+)\[([^\]=~*^$]+)\^="([^"]+)"\]$/i,
+      );
+      if (tagAttrPrefix)
+        return (
+          node.tagName === tagAttrPrefix[1].toUpperCase() &&
+          (node.getAttribute(tagAttrPrefix[2]) || '').startsWith(
+            tagAttrPrefix[3],
+          )
+        );
+      const tagAttrSuffix = s.match(
+        /^([a-z0-9]+)\[([^\]=~*^$]+)\$="([^"]+)"\]$/i,
+      );
+      if (tagAttrSuffix)
+        return (
+          node.tagName === tagAttrSuffix[1].toUpperCase() &&
+          (node.getAttribute(tagAttrSuffix[2]) || '').endsWith(tagAttrSuffix[3])
+        );
       const tagCls = s.match(/^([a-z0-9]+)\.([a-z0-9_-]+)$/i);
-      if (tagCls) return node.tagName === tagCls[1].toUpperCase() && node.classList.contains(tagCls[2]);
+      if (tagCls)
+        return (
+          node.tagName === tagCls[1].toUpperCase() &&
+          node.classList.contains(tagCls[2])
+        );
       const tagId = s.match(/^([a-z0-9]+)#([a-z0-9_-]+)$/i);
-      if (tagId) return node.tagName === tagId[1].toUpperCase() && node.id === tagId[2];
+      if (tagId)
+        return node.tagName === tagId[1].toUpperCase() && node.id === tagId[2];
       return false;
     }
 
@@ -622,7 +987,7 @@ function createMockDom(pathname, search = '') {
       origin: 'https://services.just.edu.jo',
       href: `https://services.just.edu.jo${pathname}${search}`,
       pathname,
-      search
+      search,
     },
     title: 'JUST Portal',
     _listeners: new Map(),
@@ -630,10 +995,11 @@ function createMockDom(pathname, search = '') {
       if (!doc._listeners.has(t)) doc._listeners.set(t, []);
       doc._listeners.get(t).push(fn);
     },
-    dispatchEvent: (ev) => (doc._listeners.get(ev.type) || []).forEach((fn) => fn(ev)),
+    dispatchEvent: (ev) =>
+      (doc._listeners.get(ev.type) || []).forEach((fn) => fn(ev)),
     createElement: (tag) => parseAttrs({ nodeType: 1 }, tag),
     createElementNS: (_ns, tag) => parseAttrs({ nodeType: 1 }, tag),
-    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt) })
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt) }),
   };
   doc.documentElement = doc.createElement('html');
   doc.head = doc.createElement('head');
@@ -656,141 +1022,314 @@ test('DOM integration: OrderDocuments, TracePlan, StudentCard, Attendance & Engl
 
   try {
     // 1. OrderDocuments.aspx safety: NotificationSpan with <input type="submit"> must NOT collapse
-    const orderDoc = createMockDom('/stuservices/Student/Reg/Documents/OrderDocuments.aspx');
+    const orderDoc = createMockDom(
+      '/stuservices/Student/Reg/Documents/OrderDocuments.aspx',
+    );
     globalThis.document = orderDoc;
-    const menuDiv = orderDoc.createElement('div'); menuDiv.className = 'menuDiv';
-    const menuUl = orderDoc.createElement('ul'); menuUl.id = 'ctl00_MainMenuOnSeat';
+    const menuDiv = orderDoc.createElement('div');
+    menuDiv.className = 'menuDiv';
+    const menuUl = orderDoc.createElement('ul');
+    menuUl.id = 'ctl00_MainMenuOnSeat';
     menuDiv.appendChild(menuUl);
-    const mainDiv = orderDoc.createElement('div'); mainDiv.className = 'mainContent';
-    const actionNotice = orderDoc.createElement('div'); actionNotice.className = 'NotificationSpan';
+    const mainDiv = orderDoc.createElement('div');
+    mainDiv.className = 'mainContent';
+    const actionNotice = orderDoc.createElement('div');
+    actionNotice.className = 'NotificationSpan';
     actionNotice.appendChild(orderDoc.createElement('input'));
-    const textNotice = orderDoc.createElement('div'); textNotice.className = 'NotificationSpan';
+    const textNotice = orderDoc.createElement('div');
+    textNotice.className = 'NotificationSpan';
     textNotice.textContent = 'تنبيه هام بخصوص استلام الوثائق';
     mainDiv.appendChild(actionNotice);
     mainDiv.appendChild(textNotice);
     orderDoc.body.appendChild(menuDiv);
     orderDoc.body.appendChild(mainDiv);
 
-    enhancer.applyEnhancements(orderDoc, { sidebarSearch: true, enhancedTables: true, showQuickServices: true });
-    assert.equal(orderDoc.querySelectorAll('.just-ux-notice-pill').length, 1, 'Only informational NoticeSpan gets pill');
-    assert.equal(actionNotice.classList.contains('just-ux-notice-banner'), false, 'Button NoticeSpan must remain untouched');
+    enhancer.applyEnhancements(orderDoc, {
+      sidebarSearch: true,
+      enhancedTables: true,
+      showQuickServices: true,
+    });
+    assert.equal(
+      orderDoc.querySelectorAll('.just-ux-notice-pill').length,
+      1,
+      'Only informational NoticeSpan gets pill',
+    );
+    assert.equal(
+      actionNotice.classList.contains('just-ux-notice-banner'),
+      false,
+      'Button NoticeSpan must remain untouched',
+    );
     assert.equal(textNotice.classList.contains('just-ux-notice-banner'), true);
     enhancer.destroyEnhancements(orderDoc);
-    assert.equal(orderDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0, 'All injected nodes removed');
+    assert.equal(
+      orderDoc.querySelectorAll('[data-just-ux-injected="true"]').length,
+      0,
+      'All injected nodes removed',
+    );
 
     // 2. TracePlan.aspx filter + subpage header promotion & restore
     const traceDoc = createMockDom('/stuservices/Student/Reg/TracePlan.aspx');
     globalThis.document = traceDoc;
-    const tMenu = traceDoc.createElement('div'); tMenu.className = 'menuDiv';
-    const tUl = traceDoc.createElement('ul'); tUl.id = 'ctl00_MainMenuOnSeat';
+    const tMenu = traceDoc.createElement('div');
+    tMenu.className = 'menuDiv';
+    const tUl = traceDoc.createElement('ul');
+    tUl.id = 'ctl00_MainMenuOnSeat';
     tMenu.appendChild(tUl);
-    const tMain = traceDoc.createElement('div'); tMain.className = 'mainContent';
+    const tMain = traceDoc.createElement('div');
+    tMain.className = 'mainContent';
     const fsEl = traceDoc.createElement('fieldset');
-    const legEl = traceDoc.createElement('legend'); legEl.textContent = 'المساقات المتبقية';
-    const gv = traceDoc.createElement('table'); gv.id = 'ctl00_contentPH_gvRequiredCoursesToCompletePlan';
+    const legEl = traceDoc.createElement('legend');
+    legEl.textContent = 'المساقات المتبقية';
+    const gv = traceDoc.createElement('table');
+    gv.id = 'ctl00_contentPH_gvRequiredCoursesToCompletePlan';
     const makeRow = (docRef, vals) => {
       const tr = docRef.createElement('tr');
-      vals.forEach((v) => { const td = docRef.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      vals.forEach((v) => {
+        const td = docRef.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      });
       return tr;
     };
-    const r1 = makeRow(traceDoc, ['1', 'اجباري تخصص', '0', '101', 'Algorithms', '3', 'عادي']);
-    const r2 = makeRow(traceDoc, ['2', 'اجباري كلية', '0', '102', 'Calculus', '3', 'عادي']);
-    gv.appendChild(r1); gv.appendChild(r2);
-    fsEl.appendChild(legEl); fsEl.appendChild(gv); tMain.appendChild(fsEl);
-    traceDoc.body.appendChild(tMenu); traceDoc.body.appendChild(tMain);
+    const r1 = makeRow(traceDoc, [
+      '1',
+      'اجباري تخصص',
+      '0',
+      '101',
+      'Algorithms',
+      '3',
+      'عادي',
+    ]);
+    const r2 = makeRow(traceDoc, [
+      '2',
+      'اجباري كلية',
+      '0',
+      '102',
+      'Calculus',
+      '3',
+      'عادي',
+    ]);
+    gv.appendChild(r1);
+    gv.appendChild(r2);
+    fsEl.appendChild(legEl);
+    fsEl.appendChild(gv);
+    tMain.appendChild(fsEl);
+    traceDoc.body.appendChild(tMenu);
+    traceDoc.body.appendChild(tMain);
 
-    enhancer.applyEnhancements(traceDoc, { sidebarSearch: true, enhancedTables: true, showQuickServices: true });
-    assert.ok(traceDoc.querySelector('.just-ux-subpage-header'), 'Subpage header injected');
-    assert.equal(legEl.classList.contains('just-ux-promoted-hidden'), true, 'Original legend promoted safely');
+    enhancer.applyEnhancements(traceDoc, {
+      sidebarSearch: true,
+      enhancedTables: true,
+      showQuickServices: true,
+    });
+    assert.ok(
+      traceDoc.querySelector('.just-ux-subpage-header'),
+      'Subpage header injected',
+    );
+    assert.equal(
+      legEl.classList.contains('just-ux-promoted-hidden'),
+      true,
+      'Original legend promoted safely',
+    );
     const pills = traceDoc.querySelectorAll('.just-ux-plan-pill');
     assert.equal(pills.length, 3, 'All + 2 categories generated');
     pills[1].click();
     assert.equal(r1.classList.contains('just-ux-plan-hidden'), false);
     assert.equal(r2.classList.contains('just-ux-plan-hidden'), true);
     enhancer.destroyEnhancements(traceDoc);
-    assert.equal(r2.classList.contains('just-ux-plan-hidden'), false, 'Hidden filter class cleaned on teardown');
-    assert.equal(legEl.classList.contains('just-ux-promoted-hidden'), false, 'Legend restored on teardown');
+    assert.equal(
+      r2.classList.contains('just-ux-plan-hidden'),
+      false,
+      'Hidden filter class cleaned on teardown',
+    );
+    assert.equal(
+      legEl.classList.contains('just-ux-promoted-hidden'),
+      false,
+      'Legend restored on teardown',
+    );
 
     // 3. Popup/Attendance.aspx: body styles applied cleanly without absence tracker widget
-    const attDoc = createMockDom('/stuservices/Student/Popup/Attendance.aspx', '?lineno=105');
+    const attDoc = createMockDom(
+      '/stuservices/Student/Popup/Attendance.aspx',
+      '?lineno=105',
+    );
     globalThis.document = attDoc;
-    const form1 = attDoc.createElement('form'); form1.id = 'form1';
+    const form1 = attDoc.createElement('form');
+    form1.id = 'form1';
     const attFs = attDoc.createElement('fieldset');
-    const attGv = attDoc.createElement('table'); attGv.id = 'stuAttendGV';
-    attFs.appendChild(attGv); form1.appendChild(attFs); attDoc.body.appendChild(form1);
+    const attGv = attDoc.createElement('table');
+    attGv.id = 'stuAttendGV';
+    attFs.appendChild(attGv);
+    form1.appendChild(attFs);
+    attDoc.body.appendChild(form1);
 
-    enhancer.applyEnhancements(attDoc, { sidebarSearch: true, enhancedTables: true, showQuickServices: true });
-    assert.equal(attDoc.body.classList.contains('just-ux-popup-page'), true, 'Popup body styling applied');
-    assert.equal(attDoc.querySelector('.just-ux-attend-tracker'), null, 'Absence tracker widget removed');
+    enhancer.applyEnhancements(attDoc, {
+      sidebarSearch: true,
+      enhancedTables: true,
+      showQuickServices: true,
+    });
+    assert.equal(
+      attDoc.body.classList.contains('just-ux-popup-page'),
+      true,
+      'Popup body styling applied',
+    );
+    assert.equal(
+      attDoc.querySelector('.just-ux-attend-tracker'),
+      null,
+      'Absence tracker widget removed',
+    );
     enhancer.destroyEnhancements(attDoc);
-    assert.equal(attDoc.body.classList.contains('just-ux-popup-page'), false, 'Popup class removed on teardown');
+    assert.equal(
+      attDoc.body.classList.contains('just-ux-popup-page'),
+      false,
+      'Popup class removed on teardown',
+    );
 
     // 4. StudentCard.aspx status filtering & hidden section auto-expand/restore (without summary hours pill)
     const cardDoc = createMockDom('/stuservices/Student/Reg/StudentCard.aspx');
     globalThis.document = cardDoc;
-    const cMenu = cardDoc.createElement('div'); cMenu.className = 'menuDiv';
-    const cUl = cardDoc.createElement('ul'); cUl.id = 'ctl00_MainMenuOnSeat';
+    const cMenu = cardDoc.createElement('div');
+    cMenu.className = 'menuDiv';
+    const cUl = cardDoc.createElement('ul');
+    cUl.id = 'ctl00_MainMenuOnSeat';
     cMenu.appendChild(cUl);
-    const cMain = cardDoc.createElement('div'); cMain.className = 'mainContent';
+    const cMain = cardDoc.createElement('div');
+    cMain.className = 'mainContent';
     const cFs = cardDoc.createElement('fieldset');
-    const cSection = cardDoc.createElement('div'); cSection.setAttribute('style', 'display:none'); cSection.style.display = 'none';
-    const cTbl = cardDoc.createElement('table'); cTbl.id = 'ctl00_contentPH_gvOriginalPlanCourses';
+    const cSection = cardDoc.createElement('div');
+    cSection.setAttribute('style', 'display:none');
+    cSection.style.display = 'none';
+    const cTbl = cardDoc.createElement('table');
+    cTbl.id = 'ctl00_contentPH_gvOriginalPlanCourses';
     const remRow = makeRow(cardDoc, ['CS101', '', '3', '']);
-    const regRow = makeRow(cardDoc, ['CS202', '', '3', '']); regRow.setAttribute('style', 'background-color: lightskyblue');
-    cTbl.appendChild(remRow); cTbl.appendChild(regRow);
-    cSection.appendChild(cTbl); cFs.appendChild(cSection); cMain.appendChild(cFs);
-    cardDoc.body.appendChild(cMenu); cardDoc.body.appendChild(cMain);
+    const regRow = makeRow(cardDoc, ['CS202', '', '3', '']);
+    regRow.setAttribute('style', 'background-color: lightskyblue');
+    cTbl.appendChild(remRow);
+    cTbl.appendChild(regRow);
+    cSection.appendChild(cTbl);
+    cFs.appendChild(cSection);
+    cMain.appendChild(cFs);
+    cardDoc.body.appendChild(cMenu);
+    cardDoc.body.appendChild(cMain);
 
-    enhancer.applyEnhancements(cardDoc, { sidebarSearch: true, enhancedTables: true, showQuickServices: true });
-    assert.equal(cardDoc.querySelector('.just-ux-plan-summary'), null, 'StudentCard omits noisy course/hour summary badge');
-    assert.ok(cardDoc.querySelector('.just-ux-plan-search-wrap'), 'StudentCard uses enhanced search bar wrapper');
+    enhancer.applyEnhancements(cardDoc, {
+      sidebarSearch: true,
+      enhancedTables: true,
+      showQuickServices: true,
+    });
+    assert.equal(
+      cardDoc.querySelector('.just-ux-plan-summary'),
+      null,
+      'StudentCard omits noisy course/hour summary badge',
+    );
+    assert.ok(
+      cardDoc.querySelector('.just-ux-plan-search-wrap'),
+      'StudentCard uses enhanced search bar wrapper',
+    );
     const cardPills = cardDoc.querySelectorAll('.just-ux-plan-pill');
-    assert.equal(cardPills.length, 5, 'StudentCard renders All + 4 status pills');
+    assert.equal(
+      cardPills.length,
+      5,
+      'StudentCard renders All + 4 status pills',
+    );
     cardPills[1].click(); // 'remaining'
-    assert.equal(cSection.style.display, 'block', 'Collapsed StudentCard section expands for matching filter');
+    assert.equal(
+      cSection.style.display,
+      'block',
+      'Collapsed StudentCard section expands for matching filter',
+    );
     assert.equal(remRow.classList.contains('just-ux-plan-hidden'), false);
     assert.equal(regRow.classList.contains('just-ux-plan-hidden'), true);
     enhancer.destroyEnhancements(cardDoc);
-    assert.equal(cSection.style.display, 'none', 'Collapsed section original display restored on teardown');
+    assert.equal(
+      cSection.style.display,
+      'none',
+      'Collapsed section original display restored on teardown',
+    );
 
     // 5. English marks_en.aspx rendering + Simulator Target GPA Calculator
     const marksDoc = createMockDom('/stuservices/Student/Reg/marks_en.aspx');
     globalThis.document = marksDoc;
-    const mMain = marksDoc.createElement('div'); mMain.className = 'mainContent_En';
+    const mMain = marksDoc.createElement('div');
+    mMain.className = 'mainContent_En';
     const mFs = marksDoc.createElement('fieldset');
-    const pnl = marksDoc.createElement('div'); pnl.id = 'ctl00_contentPH_pnlTranscript';
-    const sem = marksDoc.createElement('div'); sem.className = 'sem';
-    const sName = marksDoc.createElement('div'); sName.className = 'sem-name'; sName.textContent = 'First 2025/2026';
-    const sDet = marksDoc.createElement('div'); sDet.className = 'sem-details';
-    ['Semester GPA: 3.50', 'Cumulative GPA: 3.50', 'Rating: Very Good', 'Standing: None'].forEach((line) => {
-      const d = marksDoc.createElement('div'); d.textContent = line; sDet.appendChild(d);
+    const pnl = marksDoc.createElement('div');
+    pnl.id = 'ctl00_contentPH_pnlTranscript';
+    const sem = marksDoc.createElement('div');
+    sem.className = 'sem';
+    const sName = marksDoc.createElement('div');
+    sName.className = 'sem-name';
+    sName.textContent = 'First 2025/2026';
+    const sDet = marksDoc.createElement('div');
+    sDet.className = 'sem-details';
+    [
+      'Semester GPA: 3.50',
+      'Cumulative GPA: 3.50',
+      'Rating: Very Good',
+      'Standing: None',
+    ].forEach((line) => {
+      const d = marksDoc.createElement('div');
+      d.textContent = line;
+      sDet.appendChild(d);
     });
     const mTbl = marksDoc.createElement('table');
-    mTbl.appendChild(makeRow(marksDoc, ['CS101', '101', 'Programming', '3', '3.50', 'B+', 'Pass']));
-    sem.appendChild(sName); sem.appendChild(sDet); sem.appendChild(mTbl);
-    pnl.appendChild(sem); mFs.appendChild(pnl); mMain.appendChild(mFs); marksDoc.body.appendChild(mMain);
+    mTbl.appendChild(
+      makeRow(marksDoc, [
+        'CS101',
+        '101',
+        'Programming',
+        '3',
+        '3.50',
+        'B+',
+        'Pass',
+      ]),
+    );
+    sem.appendChild(sName);
+    sem.appendChild(sDet);
+    sem.appendChild(mTbl);
+    pnl.appendChild(sem);
+    mFs.appendChild(pnl);
+    mMain.appendChild(mFs);
+    marksDoc.body.appendChild(mMain);
 
     marks.enhanceMarksPage(marksDoc, { language: 'en' });
     const appEl = marksDoc.getElementById('just-ux-marks-app');
-    assert.equal(appEl.getAttribute('dir'), 'ltr', 'marks_en.aspx sets LTR direction');
+    assert.equal(
+      appEl.getAttribute('dir'),
+      'ltr',
+      'marks_en.aspx sets LTR direction',
+    );
     const simCb = marksDoc.querySelector('.just-ux-sim-checkbox');
     simCb.checked = true;
     simCb.dispatchEvent({ type: 'change' });
-    assert.ok(marksDoc.querySelector('.just-ux-target-calc'), 'Target GPA Calculator renders inside Simulator panel');
     assert.ok(
-      marksDoc.querySelector('.just-ux-target-title').textContent.includes('Target GPA Calculator'),
-      'Target Calculator renders localized English title'
+      marksDoc.querySelector('.just-ux-target-calc'),
+      'Target GPA Calculator renders inside Simulator panel',
     );
-    const credOptions = marksDoc.querySelectorAll('.just-ux-target-cred-sel option').map((o) => Number(o.value));
-    assert.equal(credOptions.length, 19, 'Target semester credits dropdown supports every integer 3..21');
+    assert.ok(
+      marksDoc
+        .querySelector('.just-ux-target-title')
+        .textContent.includes('Target GPA Calculator'),
+      'Target Calculator renders localized English title',
+    );
+    const credOptions = marksDoc
+      .querySelectorAll('.just-ux-target-cred-sel option')
+      .map((o) => Number(o.value));
+    assert.equal(
+      credOptions.length,
+      19,
+      'Target semester credits dropdown supports every integer 3..21',
+    );
     assert.equal(credOptions[0], 3);
     assert.equal(credOptions[credOptions.length - 1], 21);
     const targetCredSel = marksDoc.querySelector('.just-ux-target-cred-sel');
     targetCredSel.value = '17';
     targetCredSel.dispatchEvent({ type: 'change' });
     assert.ok(
-      marksDoc.querySelector('.just-ux-target-result').textContent.includes('17 cr'),
-      'Target Calculator updates live for non-multiple-of-3 credit loads like 17'
+      marksDoc
+        .querySelector('.just-ux-target-result')
+        .textContent.includes('17 cr'),
+      'Target Calculator updates live for non-multiple-of-3 credit loads like 17',
     );
   } finally {
     delete globalThis.document;
@@ -802,7 +1341,10 @@ test('DOM integration: OrderDocuments, TracePlan, StudentCard, Attendance & Engl
 /**
  * Minimal zero-dependency HTML -> createMockDom Document parser for testing sanitized HTML fixtures in Node.js.
  */
-function parseFixtureHtmlToMockDoc(html, pathname = '/stuservices/Student/Default.aspx') {
+function parseFixtureHtmlToMockDoc(
+  html,
+  pathname = '/stuservices/Student/Default.aspx',
+) {
   const doc = createMockDom(pathname);
   const stack = [doc.body];
   const voidTags = new Set(['br', 'hr', 'img', 'input', 'meta', 'link']);
@@ -815,7 +1357,9 @@ function parseFixtureHtmlToMockDoc(html, pathname = '/stuservices/Student/Defaul
 
     if (textChunk !== undefined) {
       if (textChunk) {
-        const txt = textChunk.replace(/&nbsp;/gi, '\u00a0').replace(/&amp;/gi, '&');
+        const txt = textChunk
+          .replace(/&nbsp;/gi, '\u00a0')
+          .replace(/&amp;/gi, '&');
         parent.appendChild(doc.createTextNode(txt));
       }
       continue;
@@ -835,7 +1379,8 @@ function parseFixtureHtmlToMockDoc(html, pathname = '/stuservices/Student/Defaul
     }
 
     const el = doc.createElement(tagLower);
-    const attrRe = /([a-zA-Z0-9:_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+    const attrRe =
+      /([a-zA-Z0-9:_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
     let am;
     while ((am = attrRe.exec(attrStr || '')) !== null) {
       const aName = am[1];
@@ -881,11 +1426,11 @@ test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-
     // Allowlisted paths pass cleanly
     assert.equal(
       dataLayer.resolveAllowlistedUrl('SemResult/CurrentSemesterResult.aspx'),
-      'https://services.just.edu.jo/stuservices/Student/SemResult/CurrentSemesterResult.aspx'
+      'https://services.just.edu.jo/stuservices/Student/SemResult/CurrentSemesterResult.aspx',
     );
     assert.equal(
       dataLayer.resolveAllowlistedUrl('Reg/lastregisterdcourses.aspx'),
-      'https://services.just.edu.jo/stuservices/Student/Reg/lastregisterdcourses.aspx'
+      'https://services.just.edu.jo/stuservices/Student/Reg/lastregisterdcourses.aspx',
     );
 
     // Forbidden URLs must throw before fetch runs
@@ -899,10 +1444,14 @@ test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-
       'Finance/StudentFine.aspx',
       'Schedules/RealFinalExams.aspx',
       'Reg/marks.aspx?tamper=1',
-      'https://evil.example.com/stuservices/Student/Reg/marks.aspx'
+      'https://evil.example.com/stuservices/Student/Reg/marks.aspx',
     ];
     for (const badUrl of blockedCases) {
-      assert.throws(() => dataLayer.resolveAllowlistedUrl(badUrl), /Blocked|forbidden/i, `Should block ${badUrl}`);
+      assert.throws(
+        () => dataLayer.resolveAllowlistedUrl(badUrl),
+        /Blocked|forbidden/i,
+        `Should block ${badUrl}`,
+      );
     }
 
     // Non-GET HTTP methods must throw immediately before fetch runs
@@ -913,24 +1462,53 @@ test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-
         fetchImpl: async () => {
           fetchCalled = true;
           return { ok: true, status: 200, text: async () => '' };
-        }
+        },
       }),
-      /Only GET|Non-GET/i
+      /Only GET|Non-GET/i,
     );
-    assert.equal(fetchCalled, false, 'Non-GET method must never invoke fetchImpl');
+    assert.equal(
+      fetchCalled,
+      false,
+      'Non-GET method must never invoke fetchImpl',
+    );
 
     // Validation checks: normal shell (even with passive /TSPD/ script tag) vs challenge vs Login vs invalid
-    assert.equal(parsers.validatePortalHtml('<html><script src="/TSPD/0812ab?type=9"></script><span id="ctl00_nameLbl">[NAME]</span></html>').reason, 'ok');
-    assert.equal(parsers.validatePortalHtml('<script src="/TSPD/0812ab?type=8">window["bobcmn"]</script>').reason, 'tspd');
-    assert.equal(parsers.validatePortalHtml('<script src="/TSPD/0812ab?type=8">TSPD_101_DID</script>').reason, 'tspd');
-    assert.equal(parsers.validatePortalHtml('<div class="LoginDiv"><table class="LoginTable"></table></div>').reason, 'login');
-    assert.equal(parsers.validatePortalHtml('<div>random empty body</div>').reason, 'invalid');
+    assert.equal(
+      parsers.validatePortalHtml(
+        '<html><script src="/TSPD/0812ab?type=9"></script><span id="ctl00_nameLbl">[NAME]</span></html>',
+      ).reason,
+      'ok',
+    );
+    assert.equal(
+      parsers.validatePortalHtml(
+        '<script src="/TSPD/0812ab?type=8">window["bobcmn"]</script>',
+      ).reason,
+      'tspd',
+    );
+    assert.equal(
+      parsers.validatePortalHtml(
+        '<script src="/TSPD/0812ab?type=8">TSPD_101_DID</script>',
+      ).reason,
+      'tspd',
+    );
+    assert.equal(
+      parsers.validatePortalHtml(
+        '<div class="LoginDiv"><table class="LoginTable"></table></div>',
+      ).reason,
+      'login',
+    );
+    assert.equal(
+      parsers.validatePortalHtml('<div>random empty body</div>').reason,
+      'invalid',
+    );
 
     // /TSPD/ circuit breaker stops queue after 1st challenge and refuses fetches for 15 minutes
     let memStore = {};
     globalThis.localStorage = {
       getItem: (k) => (k in memStore ? memStore[k] : null),
-      setItem: (k, v) => { memStore[k] = String(v); }
+      setItem: (k, v) => {
+        memStore[k] = String(v);
+      },
     };
 
     let fetchAttempts = 0;
@@ -943,11 +1521,16 @@ test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-
           ok: true,
           status: 200,
           url,
-          text: async () => '<html><script src="/TSPD/abc">bobcmn</script></html>'
+          text: async () =>
+            '<html><script src="/TSPD/abc">bobcmn</script></html>',
         };
-      }
+      },
     });
-    assert.equal(fetchAttempts, 1, 'Queue must halt immediately after first /TSPD/ challenge');
+    assert.equal(
+      fetchAttempts,
+      1,
+      'Queue must halt immediately after first /TSPD/ challenge',
+    );
     assert.equal(snap1.blocked, true);
     assert.equal(snap1.blockReason, 'tspd');
 
@@ -959,26 +1542,45 @@ test('JustUxPortalData enforces strict 12-URL allowlist, GET-only guard, and 15-
       fetchImpl: async () => {
         fetchAttempts += 1;
         return { ok: true, status: 200, text: async () => '' };
-      }
+      },
     });
-    assert.equal(fetchAttempts, 1, 'Cooldown must suppress all subsequent fetches for 15 minutes');
+    assert.equal(
+      fetchAttempts,
+      1,
+      'Cooldown must suppress all subsequent fetches for 15 minutes',
+    );
     assert.equal(snap2.blocked, true);
 
     await dataLayer.clearSavedDashboardData('test_stu');
     const postClear = await dataLayer.loadDashboardCache('test_stu');
-    assert.equal(Object.keys(postClear.sources).length, 0, 'clearSavedDashboardData clears cached sources');
-    assert.ok(postClear.tspdBlockedUntil > Date.now(), 'Active TSPD safety cooldown remains preserved after clear');
+    assert.equal(
+      Object.keys(postClear.sources).length,
+      0,
+      'clearSavedDashboardData clears cached sources',
+    );
+    assert.ok(
+      postClear.tspdBlockedUntil > Date.now(),
+      'Active TSPD safety cooldown remains preserved after clear',
+    );
 
     // Passive subpage ingestion works without any network fetch (even during TSPD background pause)
-    const finSubDoc = parseFixtureHtmlToMockDoc(`
+    const finSubDoc = parseFixtureHtmlToMockDoc(
+      `
       <span id="ctl00_lblStuNo">[ID]</span>
       <span id="ctl00_contentPH_creditLbl">50.00</span>
       <span id="ctl00_contentPH_debitLbl">0.00</span>
       <span id="ctl00_contentPH_lblCurrency">د.أ</span>
-    `, '/stuservices/Student/Finance/CreditDeposit.aspx');
-    const ingested = await dataLayer.ingestSubpageDocument(finSubDoc, 'test_stu');
+    `,
+      '/stuservices/Student/Finance/CreditDeposit.aspx',
+    );
+    const ingested = await dataLayer.ingestSubpageDocument(
+      finSubDoc,
+      'test_stu',
+    );
     assert.equal(ingested.sourceKey, 'financeCredit');
-    const afterIngest = dataLayer.buildDashboardSnapshot(await dataLayer.loadDashboardCache('test_stu'));
+    const afterIngest = dataLayer.buildDashboardSnapshot(
+      await dataLayer.loadDashboardCache('test_stu'),
+    );
     assert.equal(afterIngest.finance.balance, 50);
   } finally {
     delete globalThis.localStorage;
@@ -1012,7 +1614,10 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     assert.equal(gpaRes.cumRank, 'جيد جداً');
     assert.equal(gpaRes.releasedGrades.length, 1);
     assert.equal(gpaRes.releasedGrades[0].name, 'برمجة الحاسوب');
-    assert.equal(parsers.parseCurrentSemesterGpa('<div>missing</div>').ok, false);
+    assert.equal(
+      parsers.parseCurrentSemesterGpa('<div>missing</div>').ok,
+      false,
+    );
 
     // 2. Reg/marks.aspx fixture (retakes, failed, exempt, remedial 0990)
     const marksHtml = `
@@ -1077,7 +1682,10 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     assert.equal(planRes.ok, true);
     assert.equal(planRes.totalPlanHours, 132);
     assert.equal(planRes.breakdown.length, 5);
-    assert.equal(parsers.parseAcademicPlanSummary('<div>missing</div>').ok, false);
+    assert.equal(
+      parsers.parseAcademicPlanSummary('<div>missing</div>').ok,
+      false,
+    );
 
     // 4. Reg/TracePlan.aspx fixture
     const traceHtml = `
@@ -1092,7 +1700,11 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     assert.equal(traceRes.ok, true);
     assert.equal(traceRes.remainingCoursesCount, 3);
     assert.equal(traceRes.compulsoryCount, 1);
-    assert.equal(traceRes.electiveGroupCount, 1, 'Candidate pool rows grouped honestly as 1 elective group');
+    assert.equal(
+      traceRes.electiveGroupCount,
+      1,
+      'Candidate pool rows grouped honestly as 1 elective group',
+    );
     assert.equal(parsers.parseTracePlan('<div>missing</div>').ok, false);
 
     // 5. Reg/lastregisterdcourses.aspx fixture
@@ -1115,7 +1727,10 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     assert.equal(regRes.sessions[0].timeDisplay, '09:30 - 10:30');
     assert.equal(regRes.asyncCourses.length, 1);
     assert.equal(regRes.withdrawalForms.length, 0);
-    assert.equal(parsers.parseLastRegisteredCourses('<div>missing</div>').ok, false);
+    assert.equal(
+      parsers.parseLastRegisteredCourses('<div>missing</div>').ok,
+      false,
+    );
 
     // 6. Finance/CreditDeposit.aspx + Finance/FeesPostponeStatus.aspx fixtures
     const finHtml = `
@@ -1130,13 +1745,16 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     assert.equal(finRes.dues, 140);
     assert.equal(finRes.hasDues, true);
     assert.equal(finRes.hasDeferment, false);
-    assert.equal(parsers.parseFinanceStatus('<div>missing</div>', null).ok, false);
+    assert.equal(
+      parsers.parseFinanceStatus('<div>missing</div>', null).ok,
+      false,
+    );
 
     // 7. Registration appointment countdown parser
     const refNow = new Date(2026, 11, 4, 10, 0, 0).getTime();
     const regAppt = parsers.parseRegistrationAppointment(
       'المستوى الأكاديمي : [LEVEL] / موعد التسجيل لك في 06/12/2026 09:00:00 ص',
-      refNow
+      refNow,
     );
     assert.equal(regAppt.ok, true);
     assert.equal(regAppt.state, 'upcoming');
@@ -1158,9 +1776,16 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     const finalExamHtml = `<table id="ctl00_contentPH_examsGV"><tr><td colspan="9">لا يوجد امتحانات</td></tr></table>`;
     const examRes = parsers.parseExams(onlineExamHtml, finalExamHtml);
     assert.equal(examRes.ok, true);
-    assert.equal(examRes.exams.length, 1, 'Must parse RTL table only without double-counting duplicate LTR table');
+    assert.equal(
+      examRes.exams.length,
+      1,
+      'Must parse RTL table only without double-counting duplicate LTR table',
+    );
     assert.equal(examRes.exams[0].courseName, 'نظرية التشفير');
-    assert.equal(parsers.parseExams('<div>empty</div>', '<div>empty</div>').ok, false);
+    assert.equal(
+      parsers.parseExams('<div>empty</div>', '<div>empty</div>').ok,
+      false,
+    );
 
     // 9. Requests status (Withdrawal + Incomplete + empty tables)
     const withdrawalHtml = `
@@ -1175,7 +1800,10 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
       <table id="ctl00_contentPH_gvLastRequests"><tr><td colspan="10">لا يوجد أعذار حتى الآن</td></tr></table>
       <table id="ctl00_contentPH_gvStudentMedicalExcuse"><tr><td colspan="5">لا يوجد بيانات</td></tr></table>
     `;
-    const reqRes = parsers.parseRequestsStatus({ withdrawalDoc: withdrawalHtml, incompleteDoc: incompleteHtml });
+    const reqRes = parsers.parseRequestsStatus({
+      withdrawalDoc: withdrawalHtml,
+      incompleteDoc: incompleteHtml,
+    });
     assert.equal(reqRes.ok, true);
     assert.equal(reqRes.items.length, 1);
     assert.equal(reqRes.items[0].tier, 'pending');
@@ -1214,7 +1842,11 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
       </div>
     `);
     const homeNotices = parsers.parseHomeNotices(homeDoc);
-    assert.equal(homeNotices.length, 1, 'Leftover onlinecourses HyperLink1 banner must be excluded');
+    assert.equal(
+      homeNotices.length,
+      1,
+      'Leftover onlinecourses HyperLink1 banner must be excluded',
+    );
     assert.equal(homeNotices[0].category, 'urgent');
     assert.equal(homeNotices[0].date, '15/12/2026');
   } finally {
@@ -1240,10 +1872,19 @@ test('DOM integration: Home Dashboard renders KPIs, sections, merged Favorites+Q
   // Provide pinned bookmark & prevent live network by presetting TSPD cooldown in memory
   let memLocal = {
     justUxPortalData: {
-      pinnedPages: [{ key: 'reg/marks', href: 'Reg/marks.aspx', label: 'كشف العلامات' }],
-      recentPages: [{ key: 'info/studentinfo', href: 'Info/StudentInfo.aspx', label: 'المعلومات الشخصية', ts: 1 }],
+      pinnedPages: [
+        { key: 'reg/marks', href: 'Reg/marks.aspx', label: 'كشف العلامات' },
+      ],
+      recentPages: [
+        {
+          key: 'info/studentinfo',
+          href: 'Info/StudentInfo.aspx',
+          label: 'المعلومات الشخصية',
+          ts: 1,
+        },
+      ],
       absences: {},
-      dismissedNotices: {}
+      dismissedNotices: {},
     },
     justUxDashboardCache: {
       cacheVersion: 2,
@@ -1251,26 +1892,32 @@ test('DOM integration: Home Dashboard renders KPIs, sections, merged Favorites+Q
       tspdBlockedUntil: Date.now() + 600000,
       lastBlockReason: 'tspd',
       seenMessagesHash: '',
-      sources: {}
-    }
+      sources: {},
+    },
   };
 
   globalThis.browser = {
     runtime: { getManifest: () => ({ version: '1.0.1' }) },
     storage: {
       local: {
-        get: async (q) => Object.fromEntries(Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]])),
-        set: async (items) => { Object.assign(memLocal, items); }
+        get: async (q) =>
+          Object.fromEntries(
+            Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]]),
+          ),
+        set: async (items) => {
+          Object.assign(memLocal, items);
+        },
       },
-      sync: { get: async (q) => q, set: async () => {} }
-    }
+      sync: { get: async (q) => q, set: async () => {} },
+    },
   };
   delete require.cache[require.resolve('../src/compat/browser-api.js')];
   globalThis.JustUxCompat = require('../src/compat/browser-api.js');
   globalThis.JustUxStorage = storage;
 
   try {
-    const homeDoc = parseFixtureHtmlToMockDoc(`
+    const homeDoc = parseFixtureHtmlToMockDoc(
+      `
       <form id="aspnetForm">
         <div class="InfoDiv">
           <span id="ctl00_nameLbl">[NAME]</span>
@@ -1306,47 +1953,125 @@ test('DOM integration: Home Dashboard renders KPIs, sections, merged Favorites+Q
         </div>
         <div id="FooterDiv" class="Footer">جميع الحقوق محفوظة</div>
       </form>
-    `, '/stuservices/Student/Default.aspx');
+    `,
+      '/stuservices/Student/Default.aspx',
+    );
 
     globalThis.document = homeDoc;
-    enhancer.applyEnhancements(homeDoc, { enabled: true, theme: 'light', sidebarSearch: true, showQuickServices: true, enhancedTables: true });
+    enhancer.applyEnhancements(homeDoc, {
+      enabled: true,
+      theme: 'light',
+      sidebarSearch: true,
+      showQuickServices: true,
+      enhancedTables: true,
+    });
 
     // Allow microtasks (loadPortalDataSafe + syncDashboardData cache read) to flush
     await new Promise((r) => setTimeout(r, 30));
 
-    assert.ok(homeDoc.querySelector('.just-ux-dash-root'), 'Dashboard root rendered on Default.aspx');
-    assert.equal(homeDoc.querySelectorAll('.just-ux-kpi-card').length, 4, 'Exactly 4 KPI cards rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-today-card'), 'Today classes widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-upcoming-card'), 'Upcoming deadlines/exams widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-requests-card'), 'Requests status widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-messages-card'), 'Messages widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-notices-card'), 'Categorized notices widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-plan-card'), 'Study plan progress widget rendered');
-    assert.ok(homeDoc.querySelector('.just-ux-footer-help'), 'Footer Help links block rendered');
-    assert.equal(homeDoc.querySelector('.just-ux-hub-shortcuts'), null, 'Separate favorites/recents chip row removed to eliminate duplication');
+    assert.ok(
+      homeDoc.querySelector('.just-ux-dash-root'),
+      'Dashboard root rendered on Default.aspx',
+    );
+    assert.equal(
+      homeDoc.querySelectorAll('.just-ux-kpi-card').length,
+      4,
+      'Exactly 4 KPI cards rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-today-card'),
+      'Today classes widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-upcoming-card'),
+      'Upcoming deadlines/exams widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-requests-card'),
+      'Requests status widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-messages-card'),
+      'Messages widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-notices-card'),
+      'Categorized notices widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-plan-card'),
+      'Study plan progress widget rendered',
+    );
+    assert.ok(
+      homeDoc.querySelector('.just-ux-footer-help'),
+      'Footer Help links block rendered',
+    );
+    assert.equal(
+      homeDoc.querySelector('.just-ux-hub-shortcuts'),
+      null,
+      'Separate favorites/recents chip row removed to eliminate duplication',
+    );
 
     // Verify pinned card appears first in merged Quick Access grid and is deduplicated
     const quickWraps = homeDoc.querySelectorAll('.just-ux-quick-card-wrap');
     assert.ok(quickWraps.length >= 3);
-    assert.equal(quickWraps[0].classList.contains('is-pinned'), true, 'Pinned page appears first in unified quick grid');
-    const marksCards = quickWraps.filter((w) => (w.querySelector('.just-ux-quick-card')?.getAttribute('href') || '').toLowerCase().includes('reg/marks'));
-    assert.equal(marksCards.length, 1, 'Pinned page is not duplicated in quick grid');
+    assert.equal(
+      quickWraps[0].classList.contains('is-pinned'),
+      true,
+      'Pinned page appears first in unified quick grid',
+    );
+    const marksCards = quickWraps.filter((w) =>
+      (w.querySelector('.just-ux-quick-card')?.getAttribute('href') || '')
+        .toLowerCase()
+        .includes('reg/marks'),
+    );
+    assert.equal(
+      marksCards.length,
+      1,
+      'Pinned page is not duplicated in quick grid',
+    );
 
     // Verify leftover template banner is hidden via CSS class, NOT deleted from ASP.NET form
     const hyperLink = homeDoc.getElementById('ctl00_contentPH_HyperLink1');
     assert.ok(hyperLink, 'Native HyperLink1 stays in DOM inside aspnetForm');
-    assert.equal(hyperLink.closest('.NotificationSpan').classList.contains('just-ux-template-link-hidden'), true);
+    assert.equal(
+      hyperLink
+        .closest('.NotificationSpan')
+        .classList.contains('just-ux-template-link-hidden'),
+      true,
+    );
 
     // Inactive submenu collapsed by default; Home link highlighted active
     const subMenus = homeDoc.querySelectorAll('.ContainerSubMenu');
-    assert.equal(subMenus[0].style.display, 'none', 'Inactive sidebar submenu collapses by default');
-    assert.ok(homeDoc.querySelector('a.just-ux-nav-active'), 'Current Home link highlighted active in sidebar');
+    assert.equal(
+      subMenus[0].style.display,
+      'none',
+      'Inactive sidebar submenu collapses by default',
+    );
+    assert.ok(
+      homeDoc.querySelector('a.just-ux-nav-active'),
+      'Current Home link highlighted active in sidebar',
+    );
 
     // Teardown checks
     enhancer.destroyEnhancements(homeDoc);
-    assert.equal(homeDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0, 'All injected dashboard & help elements removed cleanly');
-    assert.equal(hyperLink.closest('.NotificationSpan').classList.contains('just-ux-template-link-hidden'), false, 'Native template banner class restored on teardown');
-    assert.equal(subMenus[0].style.display, 'block', 'Submenu original inline display restored on teardown');
+    assert.equal(
+      homeDoc.querySelectorAll('[data-just-ux-injected="true"]').length,
+      0,
+      'All injected dashboard & help elements removed cleanly',
+    );
+    assert.equal(
+      hyperLink
+        .closest('.NotificationSpan')
+        .classList.contains('just-ux-template-link-hidden'),
+      false,
+      'Native template banner class restored on teardown',
+    );
+    assert.equal(
+      subMenus[0].style.display,
+      'block',
+      'Submenu original inline display restored on teardown',
+    );
   } finally {
     delete globalThis.document;
     delete globalThis.Node;
@@ -1378,7 +2103,12 @@ test('DOM integration: Home Dashboard renders live English/LTR mode, financial d
   const scopeId = parsers.hashString('[ID]');
   const nowFuture = Date.now() + 60 * 60 * 1000;
   let memLocal = {
-    justUxPortalData: { pinnedPages: [], recentPages: [], absences: {}, dismissedNotices: {} },
+    justUxPortalData: {
+      pinnedPages: [],
+      recentPages: [],
+      absences: {},
+      dismissedNotices: {},
+    },
     justUxDashboardCache: {
       cacheVersion: 2,
       scopeId,
@@ -1395,21 +2125,53 @@ test('DOM integration: Home Dashboard renders live English/LTR mode, financial d
             coursesCount: 4,
             courses: [],
             sessions: [],
-            asyncCourses: [{ code: 'CIS400', section: '1', name: 'Graduation Project', instructor: '[NAME]', delivery: 'Online' }],
-            withdrawalForms: []
-          }
+            asyncCourses: [
+              {
+                code: 'CIS400',
+                section: '1',
+                name: 'Graduation Project',
+                instructor: '[NAME]',
+                delivery: 'Online',
+              },
+            ],
+            withdrawalForms: [],
+          },
         },
         financeCredit: {
           fetchedAt: Date.now(),
-          data: { ok: true, balance: 0, dues: 250, currency: 'JOD', hasDues: true, postponeText: '', hasDeferment: false }
+          data: {
+            ok: true,
+            balance: 0,
+            dues: 250,
+            currency: 'JOD',
+            hasDues: true,
+            postponeText: '',
+            hasDeferment: false,
+          },
         },
         gpa: {
           fetchedAt: Date.now(),
-          data: { ok: true, semGpa: 3.9, cumGpa: 3.7, cumRank: 'Excellent', termName: 'First', releasedGrades: [] }
+          data: {
+            ok: true,
+            semGpa: 3.9,
+            cumGpa: 3.7,
+            cumRank: 'Excellent',
+            termName: 'First',
+            releasedGrades: [],
+          },
         },
         marks: {
           fetchedAt: Date.now(),
-          data: { ok: true, completedCredits: 90, exemptCredits: 3, latestSemGpa: 3.9, prevSemGpa: 3.6, semDelta: 0.3, latestSemName: 'Second', latestCourses: [] }
+          data: {
+            ok: true,
+            completedCredits: 90,
+            exemptCredits: 3,
+            latestSemGpa: 3.9,
+            prevSemGpa: 3.6,
+            semDelta: 0.3,
+            latestSemName: 'Second',
+            latestCourses: [],
+          },
         },
         academicPlan: {
           fetchedAt: Date.now(),
@@ -1417,39 +2179,65 @@ test('DOM integration: Home Dashboard renders live English/LTR mode, financial d
             ok: true,
             totalPlanHours: 132,
             breakdown: [
-              { label: 'University Compulsory', categoryKey: 'univ_compulsory', hours: 18 },
-              { label: 'Department Compulsory', categoryKey: 'dept_compulsory', hours: 114 }
-            ]
-          }
+              {
+                label: 'University Compulsory',
+                categoryKey: 'univ_compulsory',
+                hours: 18,
+              },
+              {
+                label: 'Department Compulsory',
+                categoryKey: 'dept_compulsory',
+                hours: 114,
+              },
+            ],
+          },
         },
         tracePlan: {
           ok: true,
           fetchedAt: Date.now(),
-          data: { ok: true, remainingCoursesCount: 14, compulsoryCount: 12, compulsoryHours: 36, electiveGroupCount: 1, byCategory: {} }
+          data: {
+            ok: true,
+            remainingCoursesCount: 14,
+            compulsoryCount: 12,
+            compulsoryHours: 36,
+            electiveGroupCount: 1,
+            byCategory: {},
+          },
         },
         messages: {
           fetchedAt: Date.now(),
-          data: { ok: true, totalCount: 2, messages: [{ source: 'advisor', preview: '[NAME]', hash: 'h1' }], combinedHash: 'new-hash' }
-        }
-      }
-    }
+          data: {
+            ok: true,
+            totalCount: 2,
+            messages: [{ source: 'advisor', preview: '[NAME]', hash: 'h1' }],
+            combinedHash: 'new-hash',
+          },
+        },
+      },
+    },
   };
 
   globalThis.browser = {
     runtime: { getManifest: () => ({ version: '1.0.1' }) },
     storage: {
       local: {
-        get: async (q) => Object.fromEntries(Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]])),
-        set: async (items) => { Object.assign(memLocal, items); }
+        get: async (q) =>
+          Object.fromEntries(
+            Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]]),
+          ),
+        set: async (items) => {
+          Object.assign(memLocal, items);
+        },
       },
-      sync: { get: async (q) => q, set: async () => {} }
-    }
+      sync: { get: async (q) => q, set: async () => {} },
+    },
   };
   delete require.cache[require.resolve('../src/compat/browser-api.js')];
   globalThis.JustUxCompat = require('../src/compat/browser-api.js');
 
   try {
-    const enDoc = parseFixtureHtmlToMockDoc(`
+    const enDoc = parseFixtureHtmlToMockDoc(
+      `
       <form id="aspnetForm">
         <div class="InfoDiv_En">
           <span id="ctl00_nameLbl">[NAME]</span>
@@ -1467,24 +2255,52 @@ test('DOM integration: Home Dashboard renders live English/LTR mode, financial d
         </div>
         <div id="FooterDiv" class="Footer_En">All Rights Reserved</div>
       </form>
-    `, '/stuservices/Student/Default_En.aspx');
+    `,
+      '/stuservices/Student/Default_En.aspx',
+    );
 
     globalThis.document = enDoc;
-    const settings = { enabled: true, theme: 'dark', sidebarSearch: true, showQuickServices: true, enhancedTables: true };
+    const settings = {
+      enabled: true,
+      theme: 'dark',
+      sidebarSearch: true,
+      showQuickServices: true,
+      enhancedTables: true,
+    };
     theme.applyRootClasses(enDoc.documentElement, settings, 'ltr');
     enhancer.applyEnhancements(enDoc, settings);
     await new Promise((r) => setTimeout(r, 30));
 
-    assert.equal(enDoc.documentElement.classList.contains('just-ux-theme-dark'), true);
-    assert.equal(enDoc.documentElement.classList.contains('just-ux-ltr'), true);
-    assert.ok(enDoc.querySelector('.just-ux-dash-title').textContent.includes('Student Dashboard'));
-    assert.ok(
-      enDoc.querySelectorAll('.just-ux-kpi-card').some((c) => c.classList.contains('is-danger')),
-      'Finance card highlights dues > 0 with danger class'
+    assert.equal(
+      enDoc.documentElement.classList.contains('just-ux-theme-dark'),
+      true,
     );
-    assert.ok(enDoc.querySelector('.just-ux-msg-new-badge'), 'Messages card flags new message since last visit');
-    assert.equal(enDoc.querySelectorAll('.just-ux-plan-seg').length, 2, 'Study plan stacked segments render cleanly');
-    assert.ok(enDoc.querySelector('.just-ux-dash-empty-box').textContent.includes('No classes scheduled today'));
+    assert.equal(enDoc.documentElement.classList.contains('just-ux-ltr'), true);
+    assert.ok(
+      enDoc
+        .querySelector('.just-ux-dash-title')
+        .textContent.includes('Student Dashboard'),
+    );
+    assert.ok(
+      enDoc
+        .querySelectorAll('.just-ux-kpi-card')
+        .some((c) => c.classList.contains('is-danger')),
+      'Finance card highlights dues > 0 with danger class',
+    );
+    assert.ok(
+      enDoc.querySelector('.just-ux-msg-new-badge'),
+      'Messages card flags new message since last visit',
+    );
+    assert.equal(
+      enDoc.querySelectorAll('.just-ux-plan-seg').length,
+      2,
+      'Study plan stacked segments render cleanly',
+    );
+    assert.ok(
+      enDoc
+        .querySelector('.just-ux-dash-empty-box')
+        .textContent.includes('No classes scheduled today'),
+    );
   } finally {
     delete globalThis.document;
     delete globalThis.Node;
@@ -1507,24 +2323,27 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
   try {
     // 1. Balanced-parens hall parser for multi-lab strings with nested "(المباني الطبية)"
     const halls = enhancer.parseExamHalls(
-      'ONLINE LAB N2L-1 (السعة: 64) (الموقع: Online Labs (المباني الطبية)) ONLINE LAB NB66 (السعة: 170) (الموقع: Online Labs (مجمع القاعات الصفية))'
+      'ONLINE LAB N2L-1 (السعة: 64) (الموقع: Online Labs (المباني الطبية)) ONLINE LAB NB66 (السعة: 170) (الموقع: Online Labs (مجمع القاعات الصفية))',
     );
     assert.equal(halls.length, 2);
     assert.deepEqual(halls[0], {
       name: 'ONLINE LAB N2L-1',
       capacity: '64',
-      location: 'Online Labs (المباني الطبية)'
+      location: 'Online Labs (المباني الطبية)',
     });
     assert.deepEqual(halls[1], {
       name: 'ONLINE LAB NB66',
       capacity: '170',
-      location: 'Online Labs (مجمع القاعات الصفية)'
+      location: 'Online Labs (مجمع القاعات الصفية)',
     });
 
     // 2. Bidi/military time normalization ("1100 - 1000" -> "10:00 – 11:00")
     assert.equal(enhancer.formatExamTimeRange('1100 - 1000'), '10:00 – 11:00');
     assert.equal(enhancer.formatExamTimeRange('1000 - 1100'), '10:00 – 11:00');
-    assert.equal(enhancer.formatExamTimeRange('13:30 - 14:30'), '13:30 – 14:30');
+    assert.equal(
+      enhancer.formatExamTimeRange('13:30 - 14:30'),
+      '13:30 – 14:30',
+    );
 
     // 3. Row parsing splits delivery mode & computes upcoming vs past relative to nowMs
     const refNow = new Date(2026, 11, 4, 10, 0, 0).getTime();
@@ -1536,9 +2355,9 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
         'امتحان أول',
         'Sun 06/12/2026',
         '1100 - 1000',
-        'ONLINE LAB SA1 (السعة: 190) (الموقع: Online Labs (عمادة شؤون الطلبة))'
+        'ONLINE LAB SA1 (السعة: 190) (الموقع: Online Labs (عمادة شؤون الطلبة))',
       ],
-      refNow
+      refNow,
     );
     assert.equal(parsedUpcoming.courseName, 'نظرية التشفير');
     assert.equal(parsedUpcoming.deliveryMode, 'cbt');
@@ -1548,7 +2367,8 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
     assert.equal(parsedUpcoming.halls[0].name, 'ONLINE LAB SA1');
 
     // 4. DOM enhancement on populated RealFinalExams.aspx & empty state guard
-    const emptyDoc = parseFixtureHtmlToMockDoc(`
+    const emptyDoc = parseFixtureHtmlToMockDoc(
+      `
       <form id="aspnetForm">
         <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="RealFinalExams.aspx">جدول الامتحانات</a></li></ul></div>
         <div class="mainContent">
@@ -1559,12 +2379,24 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
           </fieldset>
         </div>
       </form>
-    `, '/stuservices/Student/Schedules/RealFinalExams.aspx');
+    `,
+      '/stuservices/Student/Schedules/RealFinalExams.aspx',
+    );
     globalThis.document = emptyDoc;
-    enhancer.applyEnhancements(emptyDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
-    assert.equal(emptyDoc.getElementById('just-ux-finalexam-app'), null, 'Empty gvExamSchedules must not mount cards UI');
+    enhancer.applyEnhancements(emptyDoc, {
+      enabled: true,
+      theme: 'light',
+      sidebarSearch: true,
+      enhancedTables: true,
+    });
+    assert.equal(
+      emptyDoc.getElementById('just-ux-finalexam-app'),
+      null,
+      'Empty gvExamSchedules must not mount cards UI',
+    );
 
-    const popDoc = parseFixtureHtmlToMockDoc(`
+    const popDoc = parseFixtureHtmlToMockDoc(
+      `
       <form id="aspnetForm">
         <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="RealFinalExams.aspx">جدول الامتحانات</a></li></ul></div>
         <div class="mainContent">
@@ -1581,15 +2413,34 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
           </fieldset>
         </div>
       </form>
-    `, '/stuservices/Student/Schedules/RealFinalExams.aspx');
+    `,
+      '/stuservices/Student/Schedules/RealFinalExams.aspx',
+    );
     globalThis.document = popDoc;
-    enhancer.applyEnhancements(popDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
+    enhancer.applyEnhancements(popDoc, {
+      enabled: true,
+      theme: 'light',
+      sidebarSearch: true,
+      enhancedTables: true,
+    });
 
     const app = popDoc.getElementById('just-ux-finalexam-app');
-    assert.ok(app, 'Cards workspace renders when RealFinalExams table is populated');
+    assert.ok(
+      app,
+      'Cards workspace renders when RealFinalExams table is populated',
+    );
     assert.equal(popDoc.querySelectorAll('.just-ux-finalexam-card').length, 2);
-    assert.equal(popDoc.querySelectorAll('.just-ux-finalexam-hall-chip').length, 3, 'Splits 2+1 halls into 3 structured chips');
-    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), true);
+    assert.equal(
+      popDoc.querySelectorAll('.just-ux-finalexam-hall-chip').length,
+      3,
+      'Splits 2+1 halls into 3 structured chips',
+    );
+    assert.equal(
+      popDoc
+        .getElementById('ctl00_contentPH_gvExamSchedules')
+        .classList.contains('just-ux-finalexam-raw-hidden'),
+      true,
+    );
 
     // Filter by Paper exam mode pill
     const pills = popDoc.querySelectorAll('.just-ux-plan-pill');
@@ -1602,12 +2453,25 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
     // Switch to Table View and confirm raw table becomes visible
     const toggleBtn = app.querySelector('.just-ux-lastreg-toggle-btn');
     toggleBtn.click();
-    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), false);
+    assert.equal(
+      popDoc
+        .getElementById('ctl00_contentPH_gvExamSchedules')
+        .classList.contains('just-ux-finalexam-raw-hidden'),
+      false,
+    );
 
     // Teardown restores cleanly
     enhancer.destroyEnhancements(popDoc);
-    assert.equal(popDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0);
-    assert.equal(popDoc.getElementById('ctl00_contentPH_gvExamSchedules').classList.contains('just-ux-finalexam-raw-hidden'), false);
+    assert.equal(
+      popDoc.querySelectorAll('[data-just-ux-injected="true"]').length,
+      0,
+    );
+    assert.equal(
+      popDoc
+        .getElementById('ctl00_contentPH_gvExamSchedules')
+        .classList.contains('just-ux-finalexam-raw-hidden'),
+      false,
+    );
   } finally {
     delete globalThis.document;
     delete globalThis.Node;
@@ -1622,7 +2486,8 @@ test('JustUxEnhancer transforms 4-level nested AcademicPlan.aspx into searchable
   globalThis.JustUxDetector = detector;
 
   try {
-    const acadDoc = parseFixtureHtmlToMockDoc(`
+    const acadDoc = parseFixtureHtmlToMockDoc(
+      `
       <form id="aspnetForm">
         <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="Reg/AcademicPlan.aspx">الخطة الأكاديمية</a></li></ul></div>
         <div class="mainContent">
@@ -1705,7 +2570,9 @@ test('JustUxEnhancer transforms 4-level nested AcademicPlan.aspx into searchable
           </fieldset>
         </div>
       </form>
-    `, '/stuservices/Student/Reg/AcademicPlan.aspx');
+    `,
+      '/stuservices/Student/Reg/AcademicPlan.aspx',
+    );
 
     globalThis.document = acadDoc;
     const parsedTree = enhancer.parseAcademicPlanTree(acadDoc);
@@ -1713,44 +2580,79 @@ test('JustUxEnhancer transforms 4-level nested AcademicPlan.aspx into searchable
     assert.equal(parsedTree.totalHours, 87);
     assert.equal(parsedTree.totalCourses, 2);
     assert.equal(parsedTree.categories.length, 2);
-    assert.equal(parsedTree.categories[0].courses[0].relations[0].tier, 'equivalent');
+    assert.equal(
+      parsedTree.categories[0].courses[0].relations[0].tier,
+      'equivalent',
+    );
     assert.equal(parsedTree.categories[1].courses[0].minHoursNum, 90);
-    assert.equal(parsedTree.categories[1].courses[0].relations[0].tier, 'prereq');
+    assert.equal(
+      parsedTree.categories[1].courses[0].relations[0].tier,
+      'prereq',
+    );
 
-    enhancer.applyEnhancements(acadDoc, { enabled: true, theme: 'light', sidebarSearch: true, enhancedTables: true });
+    enhancer.applyEnhancements(acadDoc, {
+      enabled: true,
+      theme: 'light',
+      sidebarSearch: true,
+      enhancedTables: true,
+    });
 
     const app = acadDoc.getElementById('just-ux-acadplan-app');
     assert.ok(app, 'AcademicPlan explorer renders inside pnlAcademicPlan');
     assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-cat').length, 2);
     assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-card').length, 2);
-    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-min-badge').length, 1, 'Only non-zero min standing (>0) renders badge');
-    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-rel-item').length, 2);
+    assert.equal(
+      acadDoc.querySelectorAll('.just-ux-acadplan-min-badge').length,
+      1,
+      'Only non-zero min standing (>0) renders badge',
+    );
+    assert.equal(
+      acadDoc.querySelectorAll('.just-ux-acadplan-rel-item').length,
+      2,
+    );
 
     // Filter by "Has Prerequisites"
     const prereqFilterBtn = app.querySelector('.is-rel-filter');
     assert.ok(prereqFilterBtn);
     prereqFilterBtn.click();
     assert.equal(
-      acadDoc.querySelectorAll('.just-ux-acadplan-card').filter((c) => c.style.display !== 'none').length,
-      1
+      acadDoc
+        .querySelectorAll('.just-ux-acadplan-card')
+        .filter((c) => c.style.display !== 'none').length,
+      1,
     );
 
     // Clear relation filter then toggle Collapse All
     prereqFilterBtn.click();
     const collapseBtn = app.querySelector('.just-ux-acadplan-btn');
     collapseBtn.click();
-    assert.equal(acadDoc.querySelectorAll('.just-ux-acadplan-cat.is-open').length, 0);
+    assert.equal(
+      acadDoc.querySelectorAll('.just-ux-acadplan-cat.is-open').length,
+      0,
+    );
 
     // Switch to Table View reveals native tables
     const table1 = acadDoc.getElementById('table1');
-    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), true);
+    assert.equal(
+      table1.classList.contains('just-ux-acadplan-raw-hidden'),
+      true,
+    );
     app.querySelector('.just-ux-lastreg-toggle-btn').click();
-    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), false);
+    assert.equal(
+      table1.classList.contains('just-ux-acadplan-raw-hidden'),
+      false,
+    );
 
     // Clean teardown removes everything
     enhancer.destroyEnhancements(acadDoc);
-    assert.equal(acadDoc.querySelectorAll('[data-just-ux-injected="true"]').length, 0);
-    assert.equal(table1.classList.contains('just-ux-acadplan-raw-hidden'), false);
+    assert.equal(
+      acadDoc.querySelectorAll('[data-just-ux-injected="true"]').length,
+      0,
+    );
+    assert.equal(
+      table1.classList.contains('just-ux-acadplan-raw-hidden'),
+      false,
+    );
   } finally {
     delete globalThis.document;
     delete globalThis.Node;

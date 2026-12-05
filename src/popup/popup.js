@@ -12,7 +12,8 @@
       statusActive: 'Active',
       statusDisabled: 'Disabled',
       enableTitle: 'Enable Portal Redesign',
-      enableDesc: 'Applies modern layout & styles without altering JUST data or logo',
+      enableDesc:
+        'Applies modern layout & styles without altering JUST data or logo',
       themeLabel: 'Appearance Theme',
       themeLight: 'Light',
       themeDark: 'Dark',
@@ -26,7 +27,7 @@
       tablesDesc: 'Calm rows, spacing & responsive scroll',
       openPortal: 'Open JUST Student Portal',
       duaReminder: 'Pray for mercy for me and my parents',
-      contactPrefix: 'Contact'
+      contactPrefix: 'Contact',
     },
     ar: {
       brandTitle: 'محسّن بوابة التكنو',
@@ -48,9 +49,9 @@
       tablesTitle: 'ترتيب الجداول',
       tablesDesc: 'جداول أهدى ومرتبة ومريحة عالعين',
       openPortal: 'افتح بوابة الطالب',
-      duaReminder: 'ادعولي ولوالداي بالرحمة',
-      contactPrefix: 'للتواصل'
-    }
+      duaReminder: 'ادعوا لي ولوالداي بالرحمة',
+      contactPrefix: 'للتواصل',
+    },
   };
 
   const toggleEnabled = document.getElementById('toggleEnabled');
@@ -77,7 +78,11 @@
       return settings.popupLang;
     }
     if (activePortalLang) return activePortalLang;
-    if (typeof navigator !== 'undefined' && navigator.language && navigator.language.toLowerCase().startsWith('ar')) {
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.language &&
+      navigator.language.toLowerCase().startsWith('ar')
+    ) {
       return 'ar';
     }
     return 'en';
@@ -99,7 +104,9 @@
     }
 
     langToggleBtn.textContent = dict.langSwitch;
-    statusBadge.textContent = settings.enabled ? dict.statusActive : dict.statusDisabled;
+    statusBadge.textContent = settings.enabled
+      ? dict.statusActive
+      : dict.statusDisabled;
     openPortalBtn.href =
       currentLang === 'ar'
         ? 'https://services.just.edu.jo/stuservices/Student/Default.aspx'
@@ -129,14 +136,17 @@
   async function notifyActivePortalTabs(settings) {
     try {
       const tabs = await compat.tabs.query({
-        url: ['https://services.just.edu.jo/stuservices/*', 'https://services.just.edu.jo/sturegistration/*']
+        url: [
+          'https://services.just.edu.jo/stuservices/*',
+          'https://services.just.edu.jo/sturegistration/*',
+        ],
       });
       await Promise.all(
         tabs.map((tab) =>
           compat.tabs
             .sendMessage(tab.id, { type: 'JUST_UX_SETTINGS_UPDATED', settings })
-            .catch(() => null)
-        )
+            .catch(() => null),
+        ),
       );
     } catch (_err) {
       // Storage onChanged also syncs tabs automatically
@@ -151,12 +161,21 @@
 
   async function inspectActiveTab() {
     try {
-      const tabs = await compat.tabs.query({ active: true, currentWindow: true });
+      const tabs = await compat.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
       const active = tabs && tabs[0];
       tabInspected = true;
-      if (active && active.url && active.url.includes('services.just.edu.jo/stuservices')) {
+      if (
+        active &&
+        active.url &&
+        active.url.includes('services.just.edu.jo/stuservices')
+      ) {
         isPortalConnected = true;
-        activePortalLang = active.url.toLowerCase().includes('_en.aspx') ? 'en' : 'ar';
+        activePortalLang = active.url.toLowerCase().includes('_en.aspx')
+          ? 'en'
+          : 'ar';
       } else {
         isPortalConnected = false;
       }
