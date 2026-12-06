@@ -1215,6 +1215,21 @@
     return (raw || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  function format12hRangeHelper(startMins, endMins, sep = ' – ') {
+    const to12 = (mins) => {
+      const h24 = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      const mer = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return { time: `${h12}:${String(m).padStart(2, '0')}`, mer };
+    };
+    const s = to12(startMins);
+    const e = to12(endMins);
+    return s.mer === e.mer
+      ? `${s.time}${sep}${e.time} ${e.mer}`
+      : `${s.time} ${s.mer}${sep}${e.time} ${e.mer}`;
+  }
+
   function formatScheduleCell(td) {
     if (!td) return [];
     const rawHtml = (td.innerHTML || '').replace(/<br\s*\/?>/gi, '\n');
@@ -1222,7 +1237,15 @@
     temp.innerHTML = rawHtml;
     const lines = (temp.textContent || '')
       .split('\n')
-      .map((line) => cleanCellText(line).replace(/\*\*/g, ' – '))
+      .map((line) => {
+        const cleaned = cleanCellText(line);
+        if (!cleaned) return '';
+        return cleaned.replace(/(\d{1,2}):(\d{2})\s*\*\*\s*(\d{1,2}):(\d{2})/, (_m, h1, m1, h2, m2) => {
+          const s = Number.parseInt(h1, 10) * 60 + Number.parseInt(m1, 10);
+          const e = Number.parseInt(h2, 10) * 60 + Number.parseInt(m2, 10);
+          return format12hRangeHelper(s, e, ' – ');
+        }).replace(/\*\*/g, ' – ');
+      })
       .filter((line) => line && !/^[-–\s]+$/.test(line));
     return lines;
   }
@@ -1791,8 +1814,7 @@
       if (t1 !== null && t2 !== null) {
         const start = Math.min(t1, t2);
         const end = Math.max(t1, t2);
-        const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-        return `${fmt(start)} – ${fmt(end)}`;
+        return format12hRangeHelper(start, end, ' – ');
       }
     }
     return txt;

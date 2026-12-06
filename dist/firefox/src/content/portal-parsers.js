@@ -121,7 +121,7 @@
     if (!tr) return true;
     const tds = Array.from(tr.querySelectorAll('td'));
     if (tds.length === 0) return true;
-    if (tds.length === 1 && tds[0].getAttribute('colspan')) {
+    if (tds.length === 1) {
       const norm = normalizeArabicText(tds[0].textContent);
       if (
         !norm ||
@@ -568,26 +568,28 @@
       return [];
     }
 
-    const wordMap = [
-      [/الاحد|احد|\bsun(?:day)?\b/g, 0],
-      [/الاثنين|اثنين|\bmon(?:day)?\b/g, 1],
-      [/الثلاثاء|ثلاثاء|\btue(?:sday)?\b/g, 2],
-      [/الاربعاء|اربعاء|\bwed(?:nesday)?\b/g, 3],
-      [/الخميس|خميس|\bthu(?:rsday)?\b/g, 4],
-      [/الجمعه|جمعه|\bfri(?:day)?\b/g, 5],
-      [/السبت|سبت|\bsat(?:urday)?\b/g, 6]
-    ];
+    // Support full Arabic/English weekday words and JUST timetable abbreviations (e.g., حد ثل خميس، ثن ربع)
+    const tokenMap = new Map([
+      ['الاحد', 0], ['احد', 0], ['حد', 0], ['ح', 0], ['sun', 0], ['sunday', 0],
+      ['الاثنين', 1], ['اثنين', 1], ['اثن', 1], ['ثن', 1], ['ن', 1], ['mon', 1], ['monday', 1],
+      ['الثلاثاء', 2], ['ثلاثاء', 2], ['ثلاث', 2], ['ثل', 2], ['ث', 2], ['tue', 2], ['tues', 2], ['tuesday', 2],
+      ['الاربعاء', 3], ['اربعاء', 3], ['اربع', 3], ['ربع', 3], ['ارب', 3], ['ر', 3], ['wed', 3], ['wednesday', 3],
+      ['الخميس', 4], ['خميس', 4], ['خمي', 4], ['خ', 4], ['thu', 4], ['thur', 4], ['thurs', 4], ['thursday', 4],
+      ['الجمعه', 5], ['جمعه', 5], ['جمع', 5], ['ج', 5], ['fri', 5], ['friday', 5],
+      ['السبت', 6], ['سبت', 6], ['س', 6], ['sat', 6], ['saturday', 6]
+    ]);
 
-    let matchedWord = false;
-    for (const [re, dayIdx] of wordMap) {
-      if (re.test(norm)) {
-        days.add(dayIdx);
-        matchedWord = true;
+    const tokens = norm.split(/[\s,،/+_-]+/).filter(Boolean);
+    let matchedToken = false;
+    for (const tok of tokens) {
+      if (tokenMap.has(tok)) {
+        days.add(tokenMap.get(tok));
+        matchedToken = true;
       }
     }
-    if (matchedWord) return Array.from(days).sort((a, b) => a - b);
+    if (matchedToken) return Array.from(days).sort((a, b) => a - b);
 
-    // Compact Arabic single-letter codes: ح ن ث ر خ ج س (e.g., "ح ث خ", "حنخ", "ن ر")
+    // Compact Arabic single-letter codes without separators: e.g., "حنخ", "نر"
     const arCompact = norm.replace(/[\s,،/+_-]+/g, '');
     if (/^[حنثرخجس]+$/.test(arCompact)) {
       const arCharMap = { ح: 0, ن: 1, ث: 2, ر: 3, خ: 4, ج: 5, س: 6 };
@@ -646,17 +648,26 @@
       endMinutes += 12 * 60;
     }
 
-    const fmt = (mins) => {
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    };
-
     return {
       startMinutes,
       endMinutes,
-      display: `${fmt(startMinutes)} - ${fmt(endMinutes)}`
+      display: formatTime12hRange(startMinutes, endMinutes, ' - ')
     };
+  }
+
+  function formatTime12hRange(startMinutes, endMinutes, separator = ' - ') {
+    const to12h = (mins) => {
+      const h24 = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      const mer = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return { time: `${h12}:${String(m).padStart(2, '0')}`, mer };
+    };
+    const s = to12h(startMinutes);
+    const e = to12h(endMinutes);
+    return s.mer === e.mer
+      ? `${s.time}${separator}${e.time} ${e.mer}`
+      : `${s.time} ${s.mer}${separator}${e.time} ${e.mer}`;
   }
 
   /**
@@ -1198,6 +1209,7 @@
     parseTracePlan,
     parseDaysToken,
     parseTimeSlot,
+    formatTime12hRange,
     parseLastRegisteredCourses,
     parseFinanceStatus,
     parseRegistrationAppointment,

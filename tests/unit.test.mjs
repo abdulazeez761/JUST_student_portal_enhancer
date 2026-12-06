@@ -1707,24 +1707,27 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     );
     assert.equal(parsers.parseTracePlan('<div>missing</div>').ok, false);
 
-    // 5. Reg/lastregisterdcourses.aspx fixture
+    // 5. Reg/lastregisterdcourses.aspx fixture (including JUST abbreviations حد ثل خميس, double-space single-digit time, ثن ربع)
     const regHtml = `
       <span id="ctl00_contentPH_semLbl">الفصل الأول 2026/2027</span>
       <table id="ctl00_contentPH_coursesGV">
         <tr><th>رقم السطر</th><th>رمز المساق</th><th>رقم الشعبة</th><th>اسم المساق</th><th>الساعات</th><th>القاعة - الوقت</th><th>المدرس</th><th>المكتب</th><th>الرسوم</th><th>حالة الشعبة</th><th>طريقة تدريس المساق</th></tr>
-        <tr><td>1713111</td><td>CS311</td><td>1</td><td>خوارزميات</td><td>3</td><td>ح ث خ - G2-104 - 09:30**10:30<br> -  - </td><td>[NAME]</td><td>C2</td><td>مدفوعة</td><td>مسجل</td><td>وجاهي</td></tr>
-        <tr><td>1713222</td><td>CS322</td><td>2</td><td>تعلم إلكتروني</td><td>3</td><td>غير محدد - غير متزامن<br> -  - </td><td>[NAME]</td><td></td><td>مدفوعة</td><td>مسجل</td><td>إلكتروني</td></tr>
+        <tr><td>1713111</td><td>CS311</td><td>1</td><td>خوارزميات</td><td>3</td><td>حد ثل خميس - G2-104 -  9:00**10:00<br><br> -  - </td><td>[NAME]</td><td>C2</td><td>مدفوعة</td><td>مسجل</td><td>وجاهي</td></tr>
+        <tr><td>1713115</td><td>CS315</td><td>2</td><td>برمجة شبكات</td><td>3</td><td>ثن ربع - متزامن الحضور منصة الكترونية - 13:00**14:00<br><br>غير محدد - غير متزامن الحضور منصة الكترونية - </td><td>[NAME]</td><td></td><td>مدفوعة</td><td>مسجل</td><td>مدمج</td></tr>
+        <tr><td>1713222</td><td>CS322</td><td>2</td><td>مشروع تخرج</td><td>3</td><td>غير محدد - متزامن الحضور منصة الكترونية - حسب القسم<br><br>غير محدد - غير متزامن الحضور منصة الكترونية - </td><td>[NAME]</td><td></td><td>مدفوعة</td><td>مسجل</td><td>إلكتروني كامل عن بعد</td></tr>
       </table>
       <table id="ctl00_contentPH_gvForms"><tr><td colspan="8">لا يوجد طلبات</td></tr></table>
     `;
     const regRes = parsers.parseLastRegisteredCourses(regHtml);
     assert.equal(regRes.ok, true);
-    assert.equal(regRes.registeredHours, 6);
-    assert.equal(regRes.coursesCount, 2);
-    assert.equal(regRes.sessions.length, 1);
+    assert.equal(regRes.registeredHours, 9);
+    assert.equal(regRes.coursesCount, 3);
+    assert.equal(regRes.sessions.length, 2);
     assert.deepEqual(regRes.sessions[0].days, [0, 2, 4]);
     assert.equal(regRes.sessions[0].room, 'G2-104');
-    assert.equal(regRes.sessions[0].timeDisplay, '09:30 - 10:30');
+    assert.equal(regRes.sessions[0].timeDisplay, '9:00 - 10:00 AM');
+    assert.deepEqual(regRes.sessions[1].days, [1, 3]);
+    assert.equal(regRes.sessions[1].timeDisplay, '1:00 - 2:00 PM');
     assert.equal(regRes.asyncCourses.length, 1);
     assert.equal(regRes.withdrawalForms.length, 0);
     assert.equal(
@@ -1798,7 +1801,7 @@ test('JustUxPortalParsers parses sanitized fixtures for every portal source with
     `;
     const incompleteHtml = `
       <table id="ctl00_contentPH_gvLastRequests"><tr><td colspan="10">لا يوجد أعذار حتى الآن</td></tr></table>
-      <table id="ctl00_contentPH_gvStudentMedicalExcuse"><tr><td colspan="5">لا يوجد بيانات</td></tr></table>
+      <table id="ctl00_contentPH_gvStudentMedicalExcuse"><tr><td>لا يوجد بيانات</td></tr></table>
     `;
     const reqRes = parsers.parseRequestsStatus({
       withdrawalDoc: withdrawalHtml,
@@ -1887,7 +1890,7 @@ test('DOM integration: Home Dashboard renders KPIs, sections, merged Favorites+Q
       dismissedNotices: {},
     },
     justUxDashboardCache: {
-      cacheVersion: 2,
+      cacheVersion: 3,
       scopeId: '',
       tspdBlockedUntil: Date.now() + 600000,
       lastBlockReason: 'tspd',
@@ -2110,7 +2113,7 @@ test('DOM integration: Home Dashboard renders live English/LTR mode, financial d
       dismissedNotices: {},
     },
     justUxDashboardCache: {
-      cacheVersion: 2,
+      cacheVersion: 3,
       scopeId,
       tspdBlockedUntil: nowFuture,
       lastBlockReason: 'tspd',
@@ -2337,12 +2340,12 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
       location: 'Online Labs (مجمع القاعات الصفية)',
     });
 
-    // 2. Bidi/military time normalization ("1100 - 1000" -> "10:00 – 11:00")
-    assert.equal(enhancer.formatExamTimeRange('1100 - 1000'), '10:00 – 11:00');
-    assert.equal(enhancer.formatExamTimeRange('1000 - 1100'), '10:00 – 11:00');
+    // 2. Bidi/military time normalization in 12h format ("1100 - 1000" -> "10:00 – 11:00 AM")
+    assert.equal(enhancer.formatExamTimeRange('1100 - 1000'), '10:00 – 11:00 AM');
+    assert.equal(enhancer.formatExamTimeRange('1000 - 1100'), '10:00 – 11:00 AM');
     assert.equal(
       enhancer.formatExamTimeRange('13:30 - 14:30'),
-      '13:30 – 14:30',
+      '1:30 – 2:30 PM',
     );
 
     // 3. Row parsing splits delivery mode & computes upcoming vs past relative to nowMs
@@ -2363,7 +2366,7 @@ test('JustUxEnhancer parses RealFinalExams halls, bidi times, and enhances popul
     assert.equal(parsedUpcoming.deliveryMode, 'cbt');
     assert.equal(parsedUpcoming.statusTier, 'upcoming');
     assert.equal(parsedUpcoming.diffDays, 2);
-    assert.equal(parsedUpcoming.timeFormatted, '10:00 – 11:00');
+    assert.equal(parsedUpcoming.timeFormatted, '10:00 – 11:00 AM');
     assert.equal(parsedUpcoming.halls[0].name, 'ONLINE LAB SA1');
 
     // 4. DOM enhancement on populated RealFinalExams.aspx & empty state guard

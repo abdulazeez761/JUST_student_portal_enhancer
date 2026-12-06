@@ -18,7 +18,7 @@
   const MIN_STEP_DELAY_MS = 650;
   const INITIAL_WARM_DELAY_MS = 900;
   const JITTER_DELAY_MS = 280;
-  const CURRENT_CACHE_VERSION = 2;
+  const CURRENT_CACHE_VERSION = 3;
 
   /**
    * Explicit hard-coded allowlist of read-only GET targets.
@@ -209,6 +209,8 @@
     if (src.sources && typeof src.sources === 'object') {
       for (const [k, entry] of Object.entries(src.sources)) {
         if (!SOURCE_CONFIG[k] || !entry || typeof entry !== 'object') continue;
+        // Drop pre-v3 lastRegistered & incomplete cache so fixed day tokens ("حد"/"ثل") and empty-row check re-sync
+        if (isUpgradingFromV1 && (k === 'lastRegistered' || k === 'incomplete')) continue;
         sources[k] = {
           fetchedAt: Number.isFinite(entry.fetchedAt) ? entry.fetchedAt : 0,
           data: entry.data ?? null

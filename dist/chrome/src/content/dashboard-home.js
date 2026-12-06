@@ -911,7 +911,11 @@
         const timeCol = doc.createElement('div');
         timeCol.className = 'just-ux-class-time';
         timeCol.setAttribute('dir', 'ltr');
-        timeCol.textContent = cls.timeDisplay;
+        const P = globalScope.JustUxPortalParsers;
+        timeCol.textContent =
+          P && typeof P.formatTime12hRange === 'function' && Number.isFinite(cls.startMinutes) && Number.isFinite(cls.endMinutes)
+            ? P.formatTime12hRange(cls.startMinutes, cls.endMinutes, ' - ')
+            : cls.timeDisplay;
 
         const bodyCol = doc.createElement('div');
         bodyCol.className = 'just-ux-class-body';
