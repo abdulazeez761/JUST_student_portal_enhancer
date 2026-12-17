@@ -1197,6 +1197,61 @@
     return notices;
   }
 
+  /**
+   * Extracts notice title, text, links, and urgency category from an auto-opened
+   * jQuery UI .ui-dialog popup on Default.aspx so it can move into the Notices card.
+   */
+  function parsePopupDialogNotice(dialogEl) {
+    if (!dialogEl) return null;
+    const titleEl = dialogEl.querySelector('.ui-dialog-titlebar .ui-dialog-title, .ui-dialog-title');
+    const contentEl = dialogEl.querySelector('.ui-dialog-content');
+    if (!contentEl) return null;
+
+    const title = cleanText(titleEl ? titleEl.textContent : '');
+    const rawLinks = Array.from(contentEl.querySelectorAll('a[href]')).map((a) => ({
+      text: cleanText(a.textContent),
+      href: a.getAttribute('href') || ''
+    })).filter((l) => l.href && !l.href.toLowerCase().startsWith('javascript:'));
+
+    const hasActionInput = Boolean(
+      contentEl.querySelector('input[type="submit"], input[type="button"], button, a[href^="javascript:__doPostBack"]')
+    );
+
+    const text = cleanText(contentEl.textContent);
+    if (!title && !text && rawLinks.length === 0) return null;
+
+    const combinedNorm = normalizeArabicText(`${title} ${text} ${contentEl.id || ''}`);
+    const isSurvey =
+      combinedNorm.includes('استبان') ||
+      combinedNorm.includes('استبيان') ||
+      combinedNorm.includes('survey') ||
+      (contentEl.id || '').toLowerCase().includes('survey');
+
+    const isUrgent =
+      hasActionInput ||
+      combinedNorm.includes('تحديث') ||
+      combinedNorm.includes('جواز') ||
+      combinedNorm.includes('تعهد') ||
+      combinedNorm.includes('هام') ||
+      combinedNorm.includes('عاجل') ||
+      combinedNorm.includes('urgent') ||
+      combinedNorm.includes('update');
+
+    const dateMatch = text.match(/(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})/);
+
+    return {
+      id: hashString(`popup:${contentEl.id || ''}:${title}:${text.slice(0, 80)}`),
+      category: isUrgent ? 'urgent' : (isSurvey ? 'survey' : 'info'),
+      isFromPopup: true,
+      dialogContentId: contentEl.id || '',
+      title,
+      text,
+      date: dateMatch ? dateMatch[1] : '',
+      links: rawLinks,
+      hasActionInput
+    };
+  }
+
   const JustUxPortalParsers = {
     cleanText,
     normalizeArabicText,
@@ -1216,7 +1271,8 @@
     parseExams,
     parseRequestsStatus,
     parseGuidanceMessages,
-    parseHomeNotices
+    parseHomeNotices,
+    parsePopupDialogNotice
   };
 
   globalScope.JustUxPortalParsers = JustUxPortalParsers;

@@ -3225,6 +3225,11 @@
     doc.documentElement.classList.remove('just-ux-drawer-open');
     unwrapTables(doc);
 
+    if (doc._justUxPopupObserver && typeof doc._justUxPopupObserver.disconnect === 'function') {
+      doc._justUxPopupObserver.disconnect();
+      doc._justUxPopupObserver = null;
+    }
+
     const injected = Array.from(doc.querySelectorAll(`[${INJECTED_ATTR}="true"]`));
     for (const el of injected) {
       el.remove();
@@ -3255,6 +3260,7 @@
       'just-ux-notice-minimized',
       'just-ux-template-link-hidden',
       'just-ux-home-native-notices-hidden',
+      'just-ux-home-modal-hidden',
       'just-ux-plan-hidden',
       'just-ux-plan-dim',
       'just-ux-exam-schedule',

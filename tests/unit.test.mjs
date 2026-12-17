@@ -2662,3 +2662,115 @@ test('JustUxEnhancer transforms 4-level nested AcademicPlan.aspx into searchable
     delete globalThis.JustUxDetector;
   }
 });
+
+test('Home Dashboard moves auto-opened jQuery UI survey/notice popups into Notices section without blocking or deleting DOM nodes', async () => {
+  globalThis.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  const detector = require('../src/content/dom-detector.js');
+  const parsers = require('../src/content/portal-parsers.js');
+  const dataLayer = require('../src/content/portal-data.js');
+  const dashboard = require('../src/content/dashboard-home.js');
+  const enhancer = require('../src/content/dom-enhancer.js');
+
+  globalThis.JustUxDetector = detector;
+  globalThis.JustUxPortalParsers = parsers;
+  globalThis.JustUxPortalData = dataLayer;
+  globalThis.JustUxDashboard = dashboard;
+
+  let memLocal = {
+    justUxPortalData: { pinnedPages: [], recentPages: [], absences: {}, dismissedNotices: {} },
+    justUxDashboardCache: {
+      cacheVersion: 3,
+      scopeId: '',
+      tspdBlockedUntil: Date.now() + 600000,
+      lastBlockReason: 'tspd',
+      seenMessagesHash: '',
+      sources: {}
+    }
+  };
+  globalThis.browser = {
+    runtime: { getManifest: () => ({ version: '1.1.2' }) },
+    storage: {
+      local: {
+        get: async (q) => Object.fromEntries(Object.keys(q).map((k) => [k, memLocal[k] ?? q[k]])),
+        set: async (items) => { Object.assign(memLocal, items); }
+      },
+      sync: { get: async (q) => q, set: async () => {} }
+    }
+  };
+  delete require.cache[require.resolve('../src/compat/browser-api.js')];
+  globalThis.JustUxCompat = require('../src/compat/browser-api.js');
+
+  try {
+    const popHomeDoc = parseFixtureHtmlToMockDoc(`
+      <form id="aspnetForm">
+        <div class="InfoDiv"><span id="ctl00_nameLbl">[NAME]</span><span id="ctl00_lblStuNo">[ID]</span></div>
+        <div class="columnsWrapper">
+          <div class="menuDiv"><ul id="ctl00_MainMenuOnSeat"><li><a href="Default.aspx">الصفحة الرئيسية</a></li></ul></div>
+          <div class="mainContent">
+            <table id="table1"><tr><td><span class="NotificationSpan">إعلان مايكروسوفت المجاني</span></td></tr></table>
+          </div>
+        </div>
+        <div class="ui-dialog" style="display:block">
+          <div class="ui-dialog-titlebar">
+            <span class="ui-dialog-title">استبانة حول نماذج التدريس الثلاثة المعتمدة</span>
+            <a href="#" class="ui-dialog-titlebar-close">close</a>
+          </div>
+          <div id="divMoheSurvey" class="ui-dialog-content">
+            يرجى التكرم بتعبئة الرابط التالي لاستبانة علمية من هيئة اعتماد مؤسسات التعليم العالي.
+            <a href="https://docs.google.com/forms/d/sample/preview">رابط الإستبانة</a>
+          </div>
+        </div>
+      </form>
+      <div class="ui-widget-overlay"></div>
+    `, '/stuservices/Student/Default.aspx');
+
+    let closeClicked = false;
+    const dialogEl = popHomeDoc.querySelector('.ui-dialog');
+    const closeAnchor = popHomeDoc.querySelector('.ui-dialog-titlebar-close');
+    closeAnchor.addEventListener('click', () => {
+      closeClicked = true;
+      dialogEl.style.display = 'none';
+    });
+
+    globalThis.document = popHomeDoc;
+    enhancer.applyEnhancements(popHomeDoc, { enabled: true, theme: 'light', sidebarSearch: true, showQuickServices: true, enhancedTables: true });
+    await new Promise((r) => setTimeout(r, 20));
+
+    assert.equal(closeClicked, true, 'Auto-opened popup must be closed via .ui-dialog-titlebar-close');
+    assert.equal(dialogEl.style.display, 'none', 'Blocking dialog is hidden');
+    assert.equal(
+      popHomeDoc.querySelector('.ui-widget-overlay').classList.contains('just-ux-home-modal-hidden'),
+      true,
+      'Overlay backdrop is cleared reversibly'
+    );
+
+    const noticeItems = popHomeDoc.querySelectorAll('.just-ux-dash-notice-item');
+    assert.equal(noticeItems.length, 2, 'Popup notice + static announcement both appear in Notices section');
+    assert.equal(noticeItems[0].classList.contains('is-survey'), true, 'Survey popup uses survey notice styling');
+    assert.ok(
+      noticeItems[0].querySelector('.just-ux-dash-notice-title').textContent.includes('نماذج التدريس'),
+      'Popup title moves into Notice card'
+    );
+    assert.ok(
+      noticeItems[0].querySelector('.just-ux-dash-inline-link').getAttribute('href').includes('docs.google.com/forms'),
+      'Survey link preserved inside Notices card'
+    );
+    assert.ok(popHomeDoc.getElementById('divMoheSurvey'), 'Native dialog DOM remains safely inside aspnetForm');
+
+    enhancer.destroyEnhancements(popHomeDoc);
+    assert.equal(
+      popHomeDoc.querySelector('.ui-widget-overlay').classList.contains('just-ux-home-modal-hidden'),
+      false,
+      'Reversible hidden class cleaned on teardown'
+    );
+  } finally {
+    delete globalThis.document;
+    delete globalThis.Node;
+    delete globalThis.JustUxDetector;
+    delete globalThis.JustUxPortalParsers;
+    delete globalThis.JustUxPortalData;
+    delete globalThis.JustUxDashboard;
+    delete globalThis.JustUxCompat;
+    delete globalThis.browser;
+  }
+});

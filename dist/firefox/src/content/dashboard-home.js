@@ -90,7 +90,10 @@
       noticesTitle: 'التنبيهات والإعلانات',
       noticesEmpty: 'لا توجد إعلانات نشطة حالياً',
       noticeUrgent: 'تنبيه هام',
+      noticeSurvey: 'استبانة / إشعار',
       noticeInfo: 'إعلان',
+      noticeShowMore: 'عرض التفاصيل',
+      noticeShowLess: 'إخفاء التفاصيل',
 
       quickTitle: 'الوصول السريع والمفضلة',
       quickSub: 'الخدمات المثبتة تظهر أولاً، متبوعة بالاختصارات الأساسية بدون تكرار',
@@ -193,7 +196,10 @@
       noticesTitle: 'Portal Notices',
       noticesEmpty: 'No active notices right now',
       noticeUrgent: 'Urgent',
+      noticeSurvey: 'Survey / Notice',
       noticeInfo: 'Notice',
+      noticeShowMore: 'Show details',
+      noticeShowLess: 'Hide details',
 
       quickTitle: 'Quick Access & Favorites',
       quickSub: 'Pinned services appear first, followed by core shortcuts without duplicates',
@@ -281,18 +287,90 @@
   }
 
   /**
-   * Builds and updates the compact categorized notices widget inside the dashboard side column,
+   * Captures visible auto-opened jQuery UI .ui-dialog modals on Default.aspx,
+   * extracts them as structured notice entries, and closes them cleanly without deleting DOM nodes.
+   */
+  function captureAutoPopups(doc, capturedMap) {
+    const P = globalScope.JustUxPortalParsers;
+    if (!P || typeof P.parsePopupDialogNotice !== 'function') return false;
+
+    const dialogs = Array.from(doc.querySelectorAll('.ui-dialog'));
+    let added = false;
+
+    for (const dialog of dialogs) {
+      if (dialog.dataset.justUxCapturedModal === 'true') continue;
+      if (dialog.style && dialog.style.display === 'none') continue;
+      if (dialog.classList.contains('just-ux-home-modal-hidden')) continue;
+
+      const notice = P.parsePopupDialogNotice(dialog);
+      dialog.dataset.justUxCapturedModal = 'true';
+
+      if (notice) {
+        if (
+          notice.dialogContentId === 'DivUpdatePhoneAndEmailInfo' &&
+          (!notice.links || notice.links.length === 0)
+        ) {
+          notice.links = [{ text: 'تحديث الهاتف والبريد الإلكتروني', href: 'Info/UpdatePhoneAndEmail.aspx' }];
+        }
+        if (!capturedMap.has(notice.id)) {
+          capturedMap.set(notice.id, notice);
+          added = true;
+        }
+      }
+
+      // Close cleanly via jQuery UI close button [×] or explicit Close button
+      const closeBtn =
+        dialog.querySelector('.ui-dialog-titlebar-close') ||
+        Array.from(dialog.querySelectorAll('.ui-dialog-buttonpane button')).find((btn) => {
+          const t = P.normalizeArabicText(btn.textContent);
+          return t === 'اغلاق' || t === 'close';
+        });
+
+      if (closeBtn && typeof closeBtn.click === 'function') {
+        closeBtn.click();
+      }
+
+      if (!dialog.style || dialog.style.display !== 'none') {
+        dialog.classList.add('just-ux-home-modal-hidden');
+      }
+    }
+
+    // If no uncaptured modal remains visible, hide leftover jQuery UI overlays reversibly
+    const stillOpen = dialogs.some(
+      (d) => d.style.display !== 'none' && !d.classList.contains('just-ux-home-modal-hidden')
+    );
+    if (!stillOpen) {
+      for (const overlay of Array.from(doc.querySelectorAll('.ui-widget-overlay'))) {
+        overlay.classList.add('just-ux-home-modal-hidden');
+      }
+    }
+
+    return added;
+  }
+
+  /**
+   * Builds and updates the compact categorized notices widget inside the dashboard side column
+   * (combining auto-opened portal popups and native .NotificationSpan announcements),
    * and hides the large native table#table1 announcement gap cleanly via CSS class.
    */
-  function renderNoticesCard(doc, info, helpers, container) {
+  function renderNoticesCard(doc, info, helpers, container, extraPopupNotices = []) {
     const L = getCopy(info);
     const P = globalScope.JustUxPortalParsers;
-    const notices = P && typeof P.parseHomeNotices === 'function' ? P.parseHomeNotices(doc) : [];
+    const bannerNotices = P && typeof P.parseHomeNotices === 'function' ? P.parseHomeNotices(doc) : [];
 
     // Hide oversized native table#table1 gap on Default.aspx cleanly via reversible CSS class
     const nativeTable = info.mainContent ? info.mainContent.querySelector('table#table1') : null;
     if (nativeTable) {
       nativeTable.classList.add('just-ux-home-native-notices-hidden');
+    }
+
+    // Merge moved popup notices first, deduplicated against static banners
+    const seenIds = new Set();
+    const notices = [];
+    for (const item of [...extraPopupNotices, ...bannerNotices]) {
+      if (!item || seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      notices.push(item);
     }
 
     container.replaceChildren();
@@ -303,6 +381,12 @@
     h3.appendChild(makeIcon(helpers, 'bell', 'just-ux-dash-head-icon'));
     h3.appendChild(doc.createTextNode(L.noticesTitle));
     head.appendChild(h3);
+    if (notices.length > 0) {
+      const cnt = doc.createElement('span');
+      cnt.className = 'just-ux-dash-day-pill';
+      cnt.textContent = String(notices.length);
+      head.appendChild(cnt);
+    }
     container.appendChild(head);
 
     if (notices.length === 0) {
@@ -325,8 +409,14 @@
 
       const badge = doc.createElement('span');
       badge.className = `just-ux-dash-notice-badge is-${notice.category}`;
-      badge.appendChild(makeIcon(helpers, notice.category === 'urgent' ? 'alert' : 'info', 'just-ux-badge-icon'));
-      badge.appendChild(doc.createTextNode(notice.category === 'urgent' ? L.noticeUrgent : L.noticeInfo));
+      badge.appendChild(makeIcon(helpers, notice.category === 'urgent' ? 'alert' : (notice.category === 'survey' ? 'bell' : 'info'), 'just-ux-badge-icon'));
+      badge.appendChild(
+        doc.createTextNode(
+          notice.category === 'urgent'
+            ? L.noticeUrgent
+            : (notice.category === 'survey' ? L.noticeSurvey : L.noticeInfo)
+        )
+      );
       topRow.appendChild(badge);
 
       if (notice.date) {
@@ -337,26 +427,50 @@
         topRow.appendChild(datePill);
       }
 
-      const body = doc.createElement('p');
-      body.className = 'just-ux-dash-notice-text';
-      body.textContent = notice.text;
-
       li.appendChild(topRow);
+
+      if (notice.title) {
+        const titleEl = doc.createElement('h4');
+        titleEl.className = 'just-ux-dash-notice-title';
+        titleEl.textContent = notice.title;
+        li.appendChild(titleEl);
+      }
+
+      const body = doc.createElement('p');
+      const isLongText = (notice.text || '').length > 150;
+      body.className = `just-ux-dash-notice-text${isLongText ? ' is-clamped' : ''}`;
+      body.textContent = notice.text;
       li.appendChild(body);
 
+      const footActions = doc.createElement('div');
+      footActions.className = 'just-ux-dash-notice-links';
+
       if (notice.links && notice.links.length > 0) {
-        const linksRow = doc.createElement('div');
-        linksRow.className = 'just-ux-dash-notice-links';
         for (const lnk of notice.links) {
           const a = doc.createElement('a');
           a.className = 'just-ux-dash-inline-link';
-          a.href = lnk.href;
+          a.setAttribute('href', lnk.href);
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
           a.textContent = lnk.text;
-          linksRow.appendChild(a);
+          footActions.appendChild(a);
         }
-        li.appendChild(linksRow);
+      }
+
+      if (isLongText) {
+        const expandBtn = doc.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'just-ux-dash-mini-btn';
+        expandBtn.textContent = L.noticeShowMore;
+        expandBtn.addEventListener('click', () => {
+          const nowClamped = body.classList.toggle('is-clamped');
+          expandBtn.textContent = nowClamped ? L.noticeShowMore : L.noticeShowLess;
+        });
+        footActions.appendChild(expandBtn);
+      }
+
+      if (footActions.childNodes.length > 0) {
+        li.appendChild(footActions);
       }
 
       list.appendChild(li);
@@ -1555,9 +1669,43 @@
     planCard.setAttribute('aria-label', L.planTitle);
     root.appendChild(planCard);
 
-    // Static synchronous renders first (Notices + Quick Access Grid)
-    renderNoticesCard(doc, info, helpers, noticesCard);
+    // Capture any auto-opened jQuery UI popups immediately and during initial page ready window
+    const capturedPopups = new Map();
+    const syncNoticesWithPopups = () => {
+      captureAutoPopups(doc, capturedPopups);
+      renderNoticesCard(doc, info, helpers, noticesCard, Array.from(capturedPopups.values()));
+    };
+
+    syncNoticesWithPopups();
     renderMergedQuickGrid(doc, info, settings, helpers, quickCard);
+
+    if (typeof globalScope.MutationObserver === 'function' && !doc._justUxPopupObserver) {
+      const obs = new globalScope.MutationObserver(() => {
+        if (!doc.body || !doc.body.contains(root)) {
+          obs.disconnect();
+          return;
+        }
+        if (captureAutoPopups(doc, capturedPopups)) {
+          renderNoticesCard(doc, info, helpers, noticesCard, Array.from(capturedPopups.values()));
+        }
+      });
+      obs.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+      doc._justUxPopupObserver = obs;
+
+      for (const delay of [120, 450, 1200]) {
+        const tid = globalScope.setTimeout(() => {
+          if (doc.body && doc.body.contains(root) && captureAutoPopups(doc, capturedPopups)) {
+            renderNoticesCard(doc, info, helpers, noticesCard, Array.from(capturedPopups.values()));
+          }
+        }, delay);
+        if (tid && typeof tid.unref === 'function') tid.unref();
+      }
+      const stopTid = globalScope.setTimeout(() => {
+        obs.disconnect();
+        if (doc._justUxPopupObserver === obs) doc._justUxPopupObserver = null;
+      }, 4000);
+      if (stopTid && typeof stopTid.unref === 'function') stopTid.unref();
+    }
 
     const anchor = info.mainContent.querySelector('#just-ux-main-anchor');
     if (anchor && anchor.nextSibling) {

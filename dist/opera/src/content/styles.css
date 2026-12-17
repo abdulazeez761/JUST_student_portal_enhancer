@@ -3698,6 +3698,7 @@ html.just-ux-enabled .just-ux-promoted-hidden,
 html.just-ux-enabled .just-ux-notice-minimized,
 html.just-ux-enabled .just-ux-template-link-hidden,
 html.just-ux-enabled .just-ux-home-native-notices-hidden,
+html.just-ux-enabled .just-ux-home-modal-hidden,
 html.just-ux-enabled .just-ux-plan-hidden {
   display: none !important;
 }
@@ -5193,6 +5194,12 @@ html.just-ux-enabled .just-ux-dash-notice-item.is-urgent {
   background: var(--just-danger-bg);
 }
 
+html.just-ux-enabled .just-ux-dash-notice-item.is-survey {
+  border-color: var(--just-warn-border);
+  border-inline-start: 4px solid var(--just-gold);
+  background: var(--just-warn-bg);
+}
+
 html.just-ux-enabled .just-ux-dash-notice-meta {
   display: flex;
   flex-wrap: wrap;
@@ -5215,6 +5222,18 @@ html.just-ux-enabled .just-ux-dash-notice-badge.is-urgent {
   color: var(--just-danger-text);
 }
 
+html.just-ux-enabled .just-ux-dash-notice-badge.is-survey {
+  color: var(--just-warn-text);
+}
+
+html.just-ux-enabled .just-ux-dash-notice-title {
+  margin: 0 0 4px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--just-text);
+  line-height: 1.4;
+}
+
 html.just-ux-enabled .just-ux-dash-notice-date {
   font-size: 0.72rem;
   font-weight: 700;
@@ -5227,6 +5246,14 @@ html.just-ux-enabled .just-ux-dash-notice-text {
   font-size: 0.8rem;
   line-height: 1.55;
   color: var(--just-text);
+}
+
+html.just-ux-enabled .just-ux-dash-notice-text.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 html.just-ux-enabled .just-ux-dash-notice-links {
